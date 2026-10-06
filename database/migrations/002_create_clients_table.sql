@@ -1,0 +1,18 @@
+CREATE TABLE clients (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+
+    client_name VARCHAR(200) NOT NULL,
+
+    address TEXT NULL,
+
+    contact_person VARCHAR(150) NULL,
+
+    contact_email VARCHAR(150) NULL,
+
+    contact_phone VARCHAR(50) NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP
+);

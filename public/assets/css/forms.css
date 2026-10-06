@@ -1,0 +1,228 @@
+/* ========================================
+   MAR SOLUTIONS
+   Form Styles
+   ======================================== */
+
+/* Form container */
+
+.form-card {
+    max-width: 1000px;
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 24px;
+}
+
+/* Form grid */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 20px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+}
+
+.form-group.full-width {
+    grid-column: 1 / -1;
+}
+
+/* Labels */
+
+.form-label {
+    margin-bottom: 6px;
+    color: #374151;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.form-label .required {
+    color: #dc2626;
+}
+
+/* Inputs */
+
+.form-control {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #ffffff;
+    color: #111827;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.form-control:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.form-control::placeholder {
+    color: #9ca3af;
+}
+
+/* Select */
+
+select.form-control {
+    cursor: pointer;
+}
+
+/* Textarea */
+
+textarea.form-control {
+    min-height: 110px;
+    resize: vertical;
+}
+
+/* File input */
+
+input[type="file"].form-control {
+    padding: 8px;
+}
+
+/* Checkbox and radio */
+
+.form-check {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.form-check input {
+    width: 16px;
+    height: 16px;
+}
+
+.form-check label {
+    color: #374151;
+    font-size: 14px;
+}
+
+/* Help text */
+
+.form-help {
+    margin-top: 5px;
+    color: #6b7280;
+    font-size: 12px;
+}
+
+/* Validation */
+
+.form-error {
+    margin-top: 5px;
+    color: #dc2626;
+    font-size: 12px;
+}
+
+.form-control.error {
+    border-color: #dc2626;
+}
+
+.form-control.success {
+    border-color: #16a34a;
+}
+
+/* Form actions */
+
+.form-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #e5e7eb;
+}
+
+/* Search/filter forms */
+
+.filter-form {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+}
+
+.filter-group {
+    min-width: 180px;
+}
+
+/* Inline form */
+
+.inline-form {
+    display: inline;
+}
+
+/* Form section */
+
+.form-section {
+    margin-bottom: 28px;
+}
+
+.form-section:last-child {
+    margin-bottom: 0;
+}
+
+.form-section-title {
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+    color: #111827;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+/* Read-only fields */
+
+.form-control:read-only {
+    background: #f9fafb;
+    cursor: not-allowed;
+}
+
+/* Disabled fields */
+
+.form-control:disabled {
+    background: #f3f4f6;
+    color: #6b7280;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .form-group.full-width {
+        grid-column: auto;
+    }
+
+    .form-card {
+        padding: 18px;
+    }
+
+    .form-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .form-footer .btn {
+        width: 100%;
+    }
+
+    .filter-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-group {
+        width: 100%;
+    }
+}
