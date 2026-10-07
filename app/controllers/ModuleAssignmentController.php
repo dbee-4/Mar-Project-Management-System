@@ -14,34 +14,32 @@ class ModuleAssignmentController extends Controller
     }
 
     /**
-     * Show people assigned to a module.
+     * Show people assigned to modules.
      */
     public function index(): void
     {
         requireLogin();
 
-        $moduleId = (int) (
-            $_GET['module_id'] ?? 0
-        );
+        $moduleId = (int) ($_GET['module_id'] ?? 0);
+        $allModules = $this->moduleModel->getAll();
+        $allPeople = $this->projectPersonModel->getAll();
 
-        $module = $this->moduleModel->findById($moduleId);
-
-        if (!$module) {
-            http_response_code(404);
-            echo 'Module not found.';
-            return;
+        if ($moduleId > 0) {
+            $module = $this->moduleModel->findById($moduleId);
+            $assignments = $this->assignmentModel->getByModule($moduleId);
+            $people = $module ? $this->projectPersonModel->getByProject($module['project_id']) : $allPeople;
+        } else {
+            $module = null;
+            $assignments = $this->assignmentModel->getAll();
+            $people = $allPeople;
         }
-
-        $assignments = $this->assignmentModel
-            ->getByModule($moduleId);
-
-        $people = $this->projectPersonModel
-            ->getByProject($module['project_id']);
 
         $this->view('module-assignments/index', [
             'module' => $module,
+            'modules' => $allModules,
             'assignments' => $assignments,
-            'people' => $people
+            'people' => $people,
+            'pageTitle' => $module ? 'Assignments: ' . $module['module_name'] : 'Module Assignments'
         ]);
     }
 
@@ -52,48 +50,36 @@ class ModuleAssignmentController extends Controller
     {
         requireLogin();
 
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can assign members to modules.');
+            redirectTo('module-assignments');
+        }
+
         $data = [
-            'module_id' => (int) (
-                $_POST['module_id'] ?? 0
-            ),
-            'project_person_id' => (int) (
-                $_POST['project_person_id'] ?? 0
-            ),
-            'responsibility' => trim(
-                $_POST['responsibility'] ?? ''
-            ),
-            'assigned_at' =>
-                $_POST['assigned_at'] ?? null,
-            'removed_at' =>
-                $_POST['removed_at'] ?? null
+            'module_id' => (int) ($_POST['module_id'] ?? 0),
+            'project_person_id' => (int) ($_POST['project_person_id'] ?? 0),
+            'responsibility' => trim($_POST['responsibility'] ?? ''),
+            'assigned_at' => !empty($_POST['assigned_at']) ? $_POST['assigned_at'] : date('Y-m-d'),
+            'removed_at' => !empty($_POST['removed_at']) ? $_POST['removed_at'] : null
         ];
 
-        if (
-            $data['module_id'] <= 0
-            || $data['project_person_id'] <= 0
-        ) {
+        if ($data['module_id'] <= 0 || $data['project_person_id'] <= 0) {
             Session::flash(
                 'error',
-                'Please select a project member.'
+                'Please select both a module and a project member.'
             );
 
-            redirectTo(
-                'module-assignments?module_id='
-                . $data['module_id']
-            );
+            redirectTo('module-assignments' . ($data['module_id'] > 0 ? '?module_id=' . $data['module_id'] : ''));
         }
 
         $this->assignmentModel->create($data);
 
         Session::flash(
             'success',
-            'Member assigned to module.'
+            'Member assigned to module successfully.'
         );
 
-        redirectTo(
-            'module-assignments?module_id='
-            . $data['module_id']
-        );
+        redirectTo('module-assignments?module_id=' . $data['module_id']);
     }
 
     /**
@@ -103,21 +89,23 @@ class ModuleAssignmentController extends Controller
     {
         requireLogin();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        $moduleId = (int) (
-            $_POST['module_id'] ?? 0
-        );
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can remove module assignments.');
+            redirectTo('module-assignments');
+        }
 
-        $this->assignmentModel->delete($id);
+        $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
+        $assignment = $this->assignmentModel->findById($id);
+        $moduleId = $assignment['module_id'] ?? 0;
 
-        Session::flash(
-            'success',
-            'Module assignment removed.'
-        );
+        if ($id > 0) {
+            $this->assignmentModel->delete($id);
+            Session::flash(
+                'success',
+                'Module assignment removed successfully.'
+            );
+        }
 
-        redirectTo(
-            'module-assignments?module_id='
-            . $moduleId
-        );
+        redirectTo($moduleId > 0 ? 'module-assignments?module_id=' . $moduleId : 'module-assignments');
     }
 }

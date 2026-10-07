@@ -3,6 +3,24 @@
 class Document extends Model
 {
     /**
+     * Get all documents across projects.
+     */
+    public function getAll(): array
+    {
+        return $this->fetchAll(
+            "SELECT
+                documents.*,
+                documents.original_name AS document_name,
+                projects.project_name,
+                users.name AS uploaded_by_name
+             FROM documents
+             LEFT JOIN projects ON projects.id = documents.project_id
+             LEFT JOIN users ON users.id = documents.uploaded_by
+             ORDER BY documents.created_at DESC"
+        );
+    }
+
+    /**
      * Get documents belonging to a project.
      */
     public function getByProject(int $projectId): array
@@ -10,10 +28,12 @@ class Document extends Model
         return $this->fetchAll(
             "SELECT
                 documents.*,
+                documents.original_name AS document_name,
+                projects.project_name,
                 users.name AS uploaded_by_name
              FROM documents
-             LEFT JOIN users
-                ON users.id = documents.uploaded_by
+             LEFT JOIN projects ON projects.id = documents.project_id
+             LEFT JOIN users ON users.id = documents.uploaded_by
              WHERE documents.project_id = :project_id
              ORDER BY documents.created_at DESC",
             [
@@ -28,9 +48,15 @@ class Document extends Model
     public function findById(int $id): ?array
     {
         return $this->fetch(
-            "SELECT *
+            "SELECT
+                documents.*,
+                documents.original_name AS document_name,
+                projects.project_name,
+                users.name AS uploaded_by_name
              FROM documents
-             WHERE id = :id
+             LEFT JOIN projects ON projects.id = documents.project_id
+             LEFT JOIN users ON users.id = documents.uploaded_by
+             WHERE documents.id = :id
              LIMIT 1",
             [
                 'id' => $id

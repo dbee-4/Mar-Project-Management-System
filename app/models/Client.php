@@ -8,9 +8,13 @@ class Client extends Model
     public function getAll(): array
     {
         return $this->fetchAll(
-            "SELECT *
+            "SELECT
+                clients.*,
+                clients.contact_phone AS phone,
+                clients.contact_email AS email,
+                (SELECT COUNT(*) FROM projects WHERE projects.client_id = clients.id) AS project_count
              FROM clients
-             ORDER BY client_name ASC"
+             ORDER BY clients.client_name ASC"
         );
     }
 
@@ -20,9 +24,13 @@ class Client extends Model
     public function findById(int $id): ?array
     {
         return $this->fetch(
-            "SELECT *
+            "SELECT
+                clients.*,
+                clients.contact_phone AS phone,
+                clients.contact_email AS email,
+                (SELECT COUNT(*) FROM projects WHERE projects.client_id = clients.id) AS project_count
              FROM clients
-             WHERE id = :id
+             WHERE clients.id = :id
              LIMIT 1",
             [
                 'id' => $id
@@ -56,8 +64,8 @@ class Client extends Model
                 'client_name' => $data['client_name'],
                 'address' => $data['address'] ?? null,
                 'contact_person' => $data['contact_person'] ?? null,
-                'contact_email' => $data['contact_email'] ?? null,
-                'contact_phone' => $data['contact_phone'] ?? null
+                'contact_email' => $data['contact_email'] ?? $data['email'] ?? null,
+                'contact_phone' => $data['contact_phone'] ?? $data['phone'] ?? null
             ]
         );
 
@@ -83,8 +91,8 @@ class Client extends Model
                 'client_name' => $data['client_name'],
                 'address' => $data['address'] ?? null,
                 'contact_person' => $data['contact_person'] ?? null,
-                'contact_email' => $data['contact_email'] ?? null,
-                'contact_phone' => $data['contact_phone'] ?? null
+                'contact_email' => $data['contact_email'] ?? $data['email'] ?? null,
+                'contact_phone' => $data['contact_phone'] ?? $data['phone'] ?? null
             ]
         );
 

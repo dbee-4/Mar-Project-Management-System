@@ -55,3 +55,35 @@ function requireRole(string $role): void
 {
     Auth::requireRole($role);
 }
+
+/**
+ * Check if current user is an Admin.
+ */
+function isAdmin(): bool
+{
+    return Auth::isAdmin();
+}
+
+/**
+ * Check if current user is a Project Manager or Admin.
+ */
+function isManager(): bool
+{
+    return Auth::isManager();
+}
+
+/**
+ * Check if current user is a Team Member.
+ */
+function isTeamMember(): bool
+{
+    return Auth::isTeamMember();
+}
+
+/**
+ * Helper to get or set a flash message.
+ */
+function flash(string $key, ?string $message = null): ?string
+{
+    return Session::flash($key, $message);
+}

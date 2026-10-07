@@ -42,7 +42,7 @@ class User extends Model
         return $this->fetchAll(
             "SELECT id, name, email, role
              FROM users
-             WHERE status = 'active'
+             WHERE status = 'ACTIVE' OR status = 'active'
              ORDER BY name ASC"
         );
     }
@@ -64,8 +64,8 @@ class User extends Model
                     $data['password'],
                     PASSWORD_DEFAULT
                 ),
-                'role' => $data['role'] ?? 'staff',
-                'status' => $data['status'] ?? 'active'
+                'role' => $data['role'] ?? 'TEAM_MEMBER',
+                'status' => $data['status'] ?? 'ACTIVE'
             ]
         );
 

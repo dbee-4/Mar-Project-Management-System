@@ -2,107 +2,173 @@
 $pageTitle = 'Module Assignments';
 ?>
 
-<div class="page-header">
-
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
     <div>
-        <h1>Module Assignments</h1>
-        <p>Manage members assigned to project modules.</p>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-1">
+                <li class="breadcrumb-item"><a href="<?= url('/dashboard') ?>" class="text-decoration-none">Dashboard</a></li>
+                <li class="breadcrumb-item"><a href="<?= url('/modules') ?>" class="text-decoration-none">Modules</a></li>
+                <li class="breadcrumb-item active" aria-current="page">Assignments</li>
+            </ol>
+        </nav>
+        <h2 class="fw-bold mb-0 text-slate-800">Module Assignments</h2>
+        <p class="text-muted small mb-0">Assign project members to specific modules and define their responsibilities.</p>
     </div>
-
+    <?php if ($module): ?>
+        <div>
+            <a href="<?= url('/modules/view?id=' . (int)$module['id']) ?>" class="btn btn-outline-secondary d-inline-flex align-items-center gap-2">
+                <i class="bi bi-arrow-left"></i>
+                <span>Back to <?= htmlspecialchars($module['module_name']) ?></span>
+            </a>
+        </div>
+    <?php endif; ?>
 </div>
 
-<?php if (empty($assignments)): ?>
+<div class="row g-4 mb-4">
+    <?php if (isManager()): ?>
+        <!-- Quick Assignment Form -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden sticky-top" style="top: 20px;">
+                <div class="card-header bg-white border-0 py-3 px-4 d-flex align-items-center gap-2">
+                    <div class="rounded-circle bg-primary-subtle text-primary p-2 d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                        <i class="bi bi-person-plus-fill"></i>
+                    </div>
+                    <h5 class="fw-bold mb-0 text-slate-800">Assign Member</h5>
+                </div>
+                <div class="card-body p-4 pt-0">
+                    <form action="<?= url('/module-assignments/store') ?>" method="POST">
+                        <div class="mb-3">
+                            <label for="module_id" class="form-label fw-semibold text-slate-800">
+                                Target Module <span class="text-danger">*</span>
+                            </label>
+                            <select name="module_id" id="module_id" class="form-select" required>
+                                <option value="">Select Module</option>
+                                <?php foreach ($modules as $m): ?>
+                                    <option value="<?= (int) $m['id'] ?>" <?= ($module && (int)$module['id'] === (int)$m['id']) ? 'selected' : '' ?>>
+                                        <?= htmlspecialchars($m['module_name']) ?> (<?= htmlspecialchars($m['project_name'] ?? 'Project') ?>)
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
 
-    <div class="empty-state">
-        <h3>No module assignments found</h3>
-        <p>No members have been assigned to modules yet.</p>
+                        <div class="mb-3">
+                            <label for="project_person_id" class="form-label fw-semibold text-slate-800">
+                                Project Member <span class="text-danger">*</span>
+                            </label>
+                            <select name="project_person_id" id="project_person_id" class="form-select" required>
+                                <option value="">Select Member</option>
+                                <?php foreach ($people as $person): ?>
+                                    <option value="<?= (int) $person['id'] ?>">
+                                        <?= htmlspecialchars($person['user_name'] ?? $person['name'] ?? 'Member') ?> - <?= htmlspecialchars($person['role'] ?? 'Member') ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div class="form-text small">Members available on this project.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="responsibility" class="form-label fw-semibold text-slate-800">Role / Responsibility</label>
+                            <input type="text" name="responsibility" id="responsibility" class="form-control" placeholder="e.g. Lead Frontend Developer">
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="assigned_at" class="form-label fw-semibold text-slate-800">Assignment Date</label>
+                            <input type="date" name="assigned_at" id="assigned_at" class="form-control" value="<?= date('Y-m-d') ?>">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 py-2 d-inline-flex align-items-center justify-content-center gap-2 shadow-sm">
+                            <i class="bi bi-link-45deg fs-5"></i>
+                            <span>Assign to Module</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <!-- Assignments List -->
+    <div class="<?= isManager() ? 'col-lg-8' : 'col-12' ?>">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header bg-white border-0 py-3 px-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <h5 class="fw-bold mb-0 text-slate-800">
+                    Current Assignments 
+                    <span class="badge bg-primary-subtle text-primary rounded-pill ms-2"><?= count($assignments) ?></span>
+                </h5>
+                <?php if ($module): ?>
+                    <a href="<?= url('/module-assignments') ?>" class="btn btn-sm btn-light border text-muted">
+                        <i class="bi bi-x-circle me-1"></i>Clear Filter
+                    </a>
+                <?php endif; ?>
+            </div>
+
+            <?php if (empty($assignments)): ?>
+                <div class="text-center py-5 px-3">
+                    <div class="rounded-circle bg-light d-inline-flex align-items-center justify-content-center mb-3 text-muted" style="width: 64px; height: 64px;">
+                        <i class="bi bi-people fs-2"></i>
+                    </div>
+                    <h5 class="fw-bold text-slate-800 mb-1">No Assignments Found</h5>
+                    <p class="text-muted small mb-0">Use the form to assign team members to this module.</p>
+                </div>
+            <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light text-uppercase text-muted small">
+                            <tr>
+                                <th class="ps-4">Member</th>
+                                <th>Module</th>
+                                <th>Project</th>
+                                <th>Assigned Date</th>
+                                <?php if (isManager()): ?>
+                                    <th class="text-end pe-4">Action</th>
+                                <?php endif; ?>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($assignments as $assignment): ?>
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center gap-3">
+                                            <div class="rounded-circle bg-primary-subtle text-primary fw-bold d-inline-flex align-items-center justify-content-center" style="width: 36px; height: 36px;">
+                                                <?= strtoupper(substr($assignment['user_name'] ?? 'M', 0, 1)) ?>
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold text-slate-800"><?= htmlspecialchars($assignment['user_name'] ?? '-') ?></div>
+                                                <small class="text-muted"><?= htmlspecialchars($assignment['responsibility'] ?? 'Team Member') ?></small>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <a href="<?= url('/modules/view?id=' . (int)$assignment['module_id']) ?>" class="fw-semibold text-decoration-none text-slate-800 hover-primary">
+                                            <?= htmlspecialchars($assignment['module_name'] ?? '-') ?>
+                                        </a>
+                                    </td>
+                                    <td>
+                                        <span class="badge bg-slate-100 text-dark border">
+                                            <?= htmlspecialchars($assignment['project_name'] ?? '-') ?>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">
+                                            <i class="bi bi-calendar3 me-1"></i>
+                                            <?= !empty($assignment['assigned_at']) ? date('M d, Y', strtotime($assignment['assigned_at'])) : (!empty($assignment['assigned_date']) ? date('M d, Y', strtotime($assignment['assigned_date'])) : '-') ?>
+                                        </small>
+                                    </td>
+                                    <?php if (isManager()): ?>
+                                        <td class="text-end pe-4">
+                                            <form action="<?= url('/module-assignments/delete') ?>" method="POST" class="d-inline" onsubmit="return confirm('Remove this member assignment?');">
+                                                <input type="hidden" name="id" value="<?= (int) $assignment['id'] ?>">
+                                                <button type="submit" class="btn btn-sm btn-light border text-danger" title="Remove Assignment">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    <?php endif; ?>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
     </div>
-
-<?php else: ?>
-
-    <div class="table-container">
-
-        <table class="data-table">
-
-            <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Project</th>
-                    <th>Module</th>
-                    <th>Member</th>
-                    <th>Assigned Date</th>
-                    <th>Actions</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                <?php foreach ($assignments as $index => $assignment): ?>
-
-                    <tr>
-
-                        <td>
-                            <?= $index + 1 ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $assignment['project_name'] ?? '-'
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $assignment['module_name'] ?? '-'
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $assignment['user_name'] ?? '-'
-                            ) ?>
-                        </td>
-
-                        <td>
-                            <?= htmlspecialchars(
-                                $assignment['assigned_date'] ?? '-'
-                            ) ?>
-                        </td>
-
-                        <td>
-
-                            <form
-                                action="<?= url('/module-assignments/delete') ?>"
-                                method="POST"
-                                style="display:inline;"
-                                onsubmit="return confirm('Are you sure you want to remove this assignment?');"
-                            >
-
-                                <input
-                                    type="hidden"
-                                    name="id"
-                                    value="<?= (int) $assignment['id'] ?>"
-                                >
-
-                                <button
-                                    type="submit"
-                                    class="btn btn-danger"
-                                >
-                                    Remove
-                                </button>
-
-                            </form>
-
-                        </td>
-
-                    </tr>
-
-                <?php endforeach; ?>
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-<?php endif; ?>
+</div>

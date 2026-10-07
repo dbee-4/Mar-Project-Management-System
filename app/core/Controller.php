@@ -21,11 +21,24 @@ class Controller
         extract($data);
 
         if ($useLayout) {
+            // Buffer the view content
+            ob_start();
+            require $viewFile;
+            $viewContent = ob_get_clean();
+
+            $pageTitle = $pageTitle ?? $title ?? APP_NAME;
+
             require VIEW_PATH . '/layouts/header.php';
-            require VIEW_PATH . '/layouts/navbar.php';
             require VIEW_PATH . '/layouts/sidebar.php';
 
-            require $viewFile;
+            echo '<div class="app-main-wrapper" id="appMainWrapper">';
+            require VIEW_PATH . '/layouts/navbar.php';
+
+            echo '<main class="main-content" id="mainContent">';
+            echo $viewContent;
+            echo '</main>';
+
+            echo '</div><!-- /.app-main-wrapper -->';
 
             require VIEW_PATH . '/layouts/footer.php';
         } else {

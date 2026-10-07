@@ -1,444 +1,192 @@
 <?php
-$pageTitle = 'Add Project';
+/**
+ * MAR Solutions - Create Project View
+ */
+$pageTitle = 'Add New Project';
+$flashError = Session::flash('error');
+$old = $_SESSION['old'] ?? [];
+unset($_SESSION['old']);
 ?>
 
-<div class="page-header">
-
+<div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div>
-        <h1>Add Project</h1>
-        <p>Create a historical, active, or future project.</p>
+        <h1 class="h2 fw-bold text-dark mb-1">
+            <i class="bi bi-kanban text-primary me-2"></i>Create Project
+        </h1>
+        <p class="text-muted small mb-0">Initialize project scope, scheduling, stakeholder assignments, and budget.</p>
     </div>
-
+    <div>
+        <a href="<?= url('/projects') ?>" class="btn btn-outline-secondary btn-sm shadow-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Projects
+        </a>
+    </div>
 </div>
 
-<div class="form-container">
+<?php if ($flashError): ?>
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2 fs-5"></i>
+        <div><?= htmlspecialchars($flashError) ?></div>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+<?php endif; ?>
 
-    <form
-        action="<?= url('/projects/store') ?>"
-        method="POST"
-    >
+<div class="card shadow-sm">
+    <div class="card-header bg-white py-3">
+        <h2 class="h6 fw-bold mb-0 text-dark">Project Definition & Governance</h2>
+    </div>
+    <div class="card-body p-4">
+        <form action="<?= url('/projects/store') ?>" method="POST">
+            <!-- Basic Identifiers -->
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-4">
+                    <label for="project_code" class="form-label fw-semibold text-secondary small">Project Code</label>
+                    <input type="text" class="form-control" name="project_code" id="project_code" placeholder="e.g. PRJ-2026-001" value="<?= htmlspecialchars($old['project_code'] ?? '') ?>">
+                </div>
 
-        <div class="form-row">
+                <div class="col-12 col-md-4">
+                    <label for="project_type" class="form-label fw-semibold text-secondary small">Project Lifecycle Type <span class="text-danger">*</span></label>
+                    <select class="form-select" name="project_type" id="project_type" required>
+                        <option value="ACTIVE" selected>Active / Ongoing</option>
+                        <option value="PAST">Historical / Completed</option>
+                    </select>
+                </div>
 
-            <div class="form-group">
+                <div class="col-12 col-md-4">
+                    <label for="client_id" class="form-label fw-semibold text-secondary small">Client Organization <span class="text-danger">*</span></label>
+                    <select class="form-select" name="client_id" id="client_id" required>
+                        <option value="">Choose a client...</option>
+                        <?php foreach ($clients ?? [] as $client): ?>
+                            <option value="<?= (int) $client['id'] ?>" <?= ((int) ($old['client_id'] ?? 0) === (int) $client['id']) ? 'selected' : '' ?>>
+                                <?= htmlspecialchars($client['client_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
 
-                <label for="project_code">
-                    Project Code
-                </label>
-
-                <input
-                    type="text"
-                    name="project_code"
-                    id="project_code"
-                    value="<?= htmlspecialchars(
-                        $_POST['project_code'] ?? ''
-                    ) ?>"
-                >
-
+                <div class="col-12">
+                    <label for="project_name" class="form-label fw-semibold text-secondary small">Project Name / Title <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" name="project_name" id="project_name" placeholder="e.g. Enterprise Cloud ERP Modernization" value="<?= htmlspecialchars($old['project_name'] ?? '') ?>" required>
+                </div>
             </div>
 
-            <div class="form-group">
-
-                <label for="project_type">
-                    Project Type <span class="required">*</span>
-                </label>
-
-                <select
-                    name="project_type"
-                    id="project_type"
-                    required
-                >
-
-                    <option value="">
-                        Select Type
-                    </option>
-
-                    <option value="PAST">
-                        Historical / Past
-                    </option>
-
-                    <option value="FUTURE">
-                        Active / Future
-                    </option>
-
-                </select>
-
+            <!-- Leadership & Stakeholders -->
+            <h6 class="text-uppercase text-muted fw-bold fs-7 border-bottom pb-2 mb-3">Project Leadership</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-3">
+                    <label for="director" class="form-label fw-semibold text-secondary small">Director</label>
+                    <input type="text" class="form-control" name="director" id="director" placeholder="Director Name" value="<?= htmlspecialchars($old['director'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="staff_coordinator" class="form-label fw-semibold text-secondary small">Staff Coordinator</label>
+                    <input type="text" class="form-control" name="staff_coordinator" id="staff_coordinator" placeholder="Coordinator Name" value="<?= htmlspecialchars($old['staff_coordinator'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="project_manager" class="form-label fw-semibold text-secondary small">Project Manager</label>
+                    <input type="text" class="form-control" name="project_manager" id="project_manager" placeholder="PM Name" value="<?= htmlspecialchars($old['project_manager'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="reception_source" class="form-label fw-semibold text-secondary small">
+                        Source of Project Reception <span class="text-primary">(Person Name)</span>
+                    </label>
+                    <input type="text" list="reception_person_list" class="form-control" name="reception_source" id="reception_source" placeholder="Full name of person who brought project" value="<?= htmlspecialchars($old['reception_source'] ?? '') ?>">
+                    <datalist id="reception_person_list">
+                        <?php foreach (($users ?? []) as $u): ?>
+                            <option value="<?= htmlspecialchars($u['name']) ?>"><?= htmlspecialchars($u['role']) ?></option>
+                        <?php endforeach; ?>
+                    </datalist>
+                    <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Enter or select the name of the person who brought this project to the company from the client.</small>
+                </div>
             </div>
 
-        </div>
-
-        <div class="form-group">
-
-            <label for="project_name">
-                Project Name <span class="required">*</span>
-            </label>
-
-            <input
-                type="text"
-                name="project_name"
-                id="project_name"
-                required
-            >
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="client_id">
-                Client <span class="required">*</span>
-            </label>
-
-            <select
-                name="client_id"
-                id="client_id"
-                required
-            >
-
-                <option value="">
-                    Select Client
-                </option>
-
-                <?php foreach ($clients as $client): ?>
-
-                    <option
-                        value="<?= (int) $client['id'] ?>"
-                    >
-                        <?= htmlspecialchars(
-                            $client['client_name']
-                        ) ?>
-                    </option>
-
-                <?php endforeach; ?>
-
-            </select>
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="reception_source">
-                Project Received From
-            </label>
-
-            <input
-                type="text"
-                name="reception_source"
-                id="reception_source"
-                placeholder="Person who brought or received the project"
-            >
-
-        </div>
-
-        <div class="form-row">
-
-            <div class="form-group">
-
-                <label for="director">
-                    Director
-                </label>
-
-                <input
-                    type="text"
-                    name="director"
-                    id="director"
-                    placeholder="Director name"
-                >
-
+            <!-- Scheduling & Metrics -->
+            <h6 class="text-uppercase text-muted fw-bold fs-7 border-bottom pb-2 mb-3">Timeline, Status & Budget</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-3">
+                    <label for="start_date" class="form-label fw-semibold text-secondary small">Project Start Date</label>
+                    <input type="date" class="form-control" name="start_date" id="start_date" value="<?= htmlspecialchars($old['start_date'] ?? date('Y-m-d')) ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="expected_end_date" class="form-label fw-semibold text-secondary small">Expected Project End Date</label>
+                    <input type="date" class="form-control" name="expected_end_date" id="expected_end_date" value="<?= htmlspecialchars($old['expected_end_date'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="actual_end_date" class="form-label fw-semibold text-secondary small">Actual Project End Date</label>
+                    <input type="date" class="form-control" name="actual_end_date" id="actual_end_date" value="<?= htmlspecialchars($old['actual_end_date'] ?? '') ?>">
+                    <small class="text-muted d-block" style="font-size: 0.72rem;">Leave blank if project is currently active.</small>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="status" class="form-label fw-semibold text-secondary small">Current Status</label>
+                    <select class="form-select" name="status" id="status">
+                        <option value="PLANNED">Planned</option>
+                        <option value="IN_PROGRESS" selected>In Progress</option>
+                        <option value="ON_HOLD">On Hold</option>
+                        <option value="COMPLETED">Completed</option>
+                        <option value="CANCELLED">Cancelled</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="priority" class="form-label fw-semibold text-secondary small">Priority</label>
+                    <select class="form-select" name="priority" id="priority">
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM" selected>Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="URGENT">Urgent</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="progress_percentage" class="form-label fw-semibold text-secondary small">Progress (%)</label>
+                    <input type="number" step="1" min="0" max="100" class="form-control" name="progress_percentage" id="progress_percentage" value="<?= htmlspecialchars($old['progress_percentage'] ?? '0') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="expected_duration" class="form-label fw-semibold text-secondary small">Expected Duration (Days)</label>
+                    <input type="number" min="0" class="form-control" name="expected_duration" id="expected_duration" placeholder="e.g. 180" value="<?= htmlspecialchars($old['expected_duration'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="budget" class="form-label fw-semibold text-secondary small">Budget Amount (USD)</label>
+                    <input type="number" step="0.01" min="0" class="form-control" name="budget" id="budget" placeholder="e.g. 50000.00" value="<?= htmlspecialchars($old['budget'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label for="payment_status" class="form-label fw-semibold text-secondary small">Payment Status</label>
+                    <select class="form-select" name="payment_status" id="payment_status">
+                        <option value="PENDING" selected>Pending</option>
+                        <option value="PARTIAL">Partial</option>
+                        <option value="PAID">Paid</option>
+                        <option value="NOT_APPLICABLE">N/A</option>
+                    </select>
+                </div>
             </div>
 
-            <div class="form-group">
-
-                <label for="staff_coordinator">
-                    Staff Coordinator
-                </label>
-
-                <input
-                    type="text"
-                    name="staff_coordinator"
-                    id="staff_coordinator"
-                >
-
+            <!-- Scope, Description & Tech Stack -->
+            <h6 class="text-uppercase text-muted fw-bold fs-7 border-bottom pb-2 mb-3">Scope & Technical Specifications</h6>
+            <div class="row g-3 mb-4">
+                <div class="col-12 col-md-6">
+                    <label for="tech_stack" class="form-label fw-semibold text-secondary small">Technology Stack</label>
+                    <input type="text" class="form-control" name="tech_stack" id="tech_stack" placeholder="PHP 8, MySQL, Docker, React, AWS" value="<?= htmlspecialchars($old['tech_stack'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="risks" class="form-label fw-semibold text-secondary small">Known Risks & Mitigation</label>
+                    <input type="text" class="form-control" name="risks" id="risks" placeholder="API rate limits, third-party SLA" value="<?= htmlspecialchars($old['risks'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="purpose" class="form-label fw-semibold text-secondary small">Project Purpose / Objectives</label>
+                    <textarea class="form-control" name="purpose" id="purpose" rows="3" placeholder="Core mission and measurable deliverables"><?= htmlspecialchars($old['purpose'] ?? '') ?></textarea>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label for="scope" class="form-label fw-semibold text-secondary small">Project Scope & Deliverables</label>
+                    <textarea class="form-control" name="scope" id="scope" rows="3" placeholder="Key deliverables, boundary of work"><?= htmlspecialchars($old['scope'] ?? '') ?></textarea>
+                </div>
+                <div class="col-12">
+                    <label for="description" class="form-label fw-semibold text-secondary small">Comprehensive Description</label>
+                    <textarea class="form-control" name="description" id="description" rows="3" placeholder="Detailed architectural and business requirements"><?= htmlspecialchars($old['description'] ?? '') ?></textarea>
+                </div>
             </div>
 
-        </div>
-
-        <div class="form-group">
-
-            <label for="project_manager">
-                Project Manager
-            </label>
-
-            <input
-                type="text"
-                name="project_manager"
-                id="project_manager"
-            >
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="purpose">
-                Purpose / Objectives
-            </label>
-
-            <textarea
-                name="purpose"
-                id="purpose"
-                rows="4"
-            ></textarea>
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="scope">
-                Scope
-            </label>
-
-            <textarea
-                name="scope"
-                id="scope"
-                rows="4"
-            ></textarea>
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="description">
-                Description
-            </label>
-
-            <textarea
-                name="description"
-                id="description"
-                rows="5"
-                placeholder="For historical projects, briefly describe what was developed."
-            ></textarea>
-
-        </div>
-
-        <div class="form-row">
-
-            <div class="form-group">
-
-                <label for="start_date">
-                    Start Date
-                </label>
-
-                <input
-                    type="date"
-                    name="start_date"
-                    id="start_date"
-                >
-
+            <div class="d-flex align-items-center justify-content-end gap-2 pt-3 border-top">
+                <a href="<?= url('/projects') ?>" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary shadow-sm">
+                    <i class="bi bi-check-lg me-1"></i> Save Project Record
+                </button>
             </div>
-
-            <div class="form-group">
-
-                <label for="expected_end_date">
-                    Expected End Date
-                </label>
-
-                <input
-                    type="date"
-                    name="expected_end_date"
-                    id="expected_end_date"
-                >
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="actual_end_date">
-                    Actual End Date
-                </label>
-
-                <input
-                    type="date"
-                    name="actual_end_date"
-                    id="actual_end_date"
-                >
-
-            </div>
-
-        </div>
-
-        <div class="form-row">
-
-            <div class="form-group">
-
-                <label for="status">
-                    Status
-                </label>
-
-                <select
-                    name="status"
-                    id="status"
-                >
-
-                    <option value="PLANNED">
-                        Planned
-                    </option>
-
-                    <option value="IN_PROGRESS">
-                        In Progress
-                    </option>
-
-                    <option value="ON_HOLD">
-                        On Hold
-                    </option>
-
-                    <option value="COMPLETED">
-                        Completed
-                    </option>
-
-                    <option value="CANCELLED">
-                        Cancelled
-                    </option>
-
-                </select>
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="priority">
-                    Priority
-                </label>
-
-                <select
-                    name="priority"
-                    id="priority"
-                >
-
-                    <option value="">
-                        Not Set
-                    </option>
-
-                    <option value="LOW">
-                        Low
-                    </option>
-
-                    <option value="MEDIUM">
-                        Medium
-                    </option>
-
-                    <option value="HIGH">
-                        High
-                    </option>
-
-                    <option value="URGENT">
-                        Urgent
-                    </option>
-
-                </select>
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="progress_percentage">
-                    Progress (%)
-                </label>
-
-                <input
-                    type="number"
-                    name="progress_percentage"
-                    id="progress_percentage"
-                    min="0"
-                    max="100"
-                    value="0"
-                >
-
-            </div>
-
-        </div>
-
-        <div class="form-row">
-
-            <div class="form-group">
-
-                <label for="expected_duration">
-                    Expected Duration
-                </label>
-
-                <input
-                    type="text"
-                    name="expected_duration"
-                    id="expected_duration"
-                    placeholder="Example: 30 days"
-                >
-
-            </div>
-
-            <div class="form-group">
-
-                <label for="actual_duration">
-                    Actual Duration
-                </label>
-
-                <input
-                    type="text"
-                    name="actual_duration"
-                    id="actual_duration"
-                    placeholder="Example: 28 days"
-                >
-
-            </div>
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="tech_stack">
-                Technology Stack
-            </label>
-
-            <textarea
-                name="tech_stack"
-                id="tech_stack"
-                rows="3"
-                placeholder="Example: PHP, MySQL, JavaScript"
-            ></textarea>
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="budget">
-                Budget / Cost
-            </label>
-
-            <input
-                type="number"
-                name="budget"
-                id="budget"
-                min="0"
-                step="0.01"
-            >
-
-        </div>
-
-        <div class="form-actions">
-
-            <a
-                href="<?= url('/projects') ?>"
-                class="btn btn-secondary"
-            >
-                Cancel
-            </a>
-
-            <button
-                type="submit"
-                class="btn btn-primary"
-            >
-                Save Project
-            </button>
-
-        </div>
-
-    </form>
-
+        </form>
+    </div>
 </div>

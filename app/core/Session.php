@@ -35,11 +35,16 @@ class Session
     }
 
     /**
-     * Store a temporary flash message.
+     * Store or retrieve a temporary flash message.
      */
-    public static function flash(string $key, string $message): void
+    public static function flash(string $key, ?string $message = null): ?string
     {
+        if ($message === null) {
+            return self::getFlash($key);
+        }
+
         $_SESSION['_flash'][$key] = $message;
+        return null;
     }
 
     /**

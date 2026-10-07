@@ -1,92 +1,80 @@
-/* ========================================
-   MAR SOLUTIONS
-   Main Application JavaScript
-   ======================================== */
+/**
+ * MAR Solutions - Main Application JS
+ */
 
 document.addEventListener('DOMContentLoaded', function () {
     initializeSidebar();
     initializeAlerts();
-    initializeDeleteConfirmation();
+    initializeTooltips();
 });
 
-/*
- * Sidebar toggle
- */
 function initializeSidebar() {
     const toggleButton = document.getElementById('sidebarToggle');
+    const closeButton = document.getElementById('sidebarCloseBtn');
     const sidebar = document.getElementById('sidebar');
+    const backdrop = document.getElementById('sidebarBackdrop');
 
-    if (!toggleButton || !sidebar) {
-        return;
+    if (!sidebar) return;
+
+    function isMobile() {
+        return window.innerWidth < 992;
     }
 
-    toggleButton.addEventListener('click', function () {
-        sidebar.classList.toggle('open');
-    });
-
-    /*
-     * Close sidebar when clicking outside on small screens
-     */
-    document.addEventListener('click', function (event) {
-        if (window.innerWidth > 900) {
-            return;
+    function toggleSidebar() {
+        if (isMobile()) {
+            if (sidebar.classList.contains('show')) {
+                sidebar.classList.remove('show');
+                if (backdrop) backdrop.classList.remove('show');
+            } else {
+                sidebar.classList.add('show');
+                if (backdrop) backdrop.classList.add('show');
+            }
+        } else {
+            document.body.classList.toggle('sidebar-collapsed');
         }
+    }
 
-        if (
-            !sidebar.contains(event.target) &&
-            !toggleButton.contains(event.target)
-        ) {
-            sidebar.classList.remove('open');
-        }
-    });
+    if (toggleButton) {
+        toggleButton.addEventListener('click', function (e) {
+            e.stopPropagation();
+            toggleSidebar();
+        });
+    }
+
+    if (closeButton) {
+        closeButton.addEventListener('click', function () {
+            sidebar.classList.remove('show');
+            if (backdrop) backdrop.classList.remove('show');
+        });
+    }
+
+    if (backdrop) {
+        backdrop.addEventListener('click', function () {
+            sidebar.classList.remove('show');
+            backdrop.classList.remove('show');
+        });
+    }
 }
 
-/*
- * Automatically hide success/info alerts
- */
 function initializeAlerts() {
-    const alerts = document.querySelectorAll(
-        '.alert-success, .alert-info'
-    );
-
+    const alerts = document.querySelectorAll('.alert-success, .alert-info');
     alerts.forEach(function (alert) {
         setTimeout(function () {
-            alert.style.transition = 'opacity 0.3s ease';
+            alert.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
             alert.style.opacity = '0';
-
+            alert.style.transform = 'translateY(-10px)';
             setTimeout(function () {
                 alert.remove();
-            }, 300);
-        }, 4000);
+            }, 400);
+        }, 5000);
     });
 }
 
-/*
- * Confirmation for delete forms
- */
-function initializeDeleteConfirmation() {
-    const deleteForms = document.querySelectorAll(
-        'form[data-confirm-delete]'
-    );
-
-    deleteForms.forEach(function (form) {
-        form.addEventListener('submit', function (event) {
-            const message =
-                form.getAttribute('data-confirm-delete') ||
-                'Are you sure you want to delete this record?';
-
-            if (!window.confirm(message)) {
-                event.preventDefault();
-            }
+function initializeTooltips() {
+    if (typeof bootstrap !== 'undefined' && bootstrap.Tooltip) {
+        const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
         });
-    });
-}
-
-/*
- * Generic confirmation helper
- */
-function confirmAction(message) {
-    return window.confirm(
-        message || 'Are you sure you want to continue?'
-    );
+    }
 }

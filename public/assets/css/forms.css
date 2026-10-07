@@ -1,228 +1,183 @@
-/* ========================================
-   MAR SOLUTIONS
-   Form Styles
-   ======================================== */
+/**
+ * MAR Solutions - Modern Form & Auth Styles
+ */
 
-/* Form container */
-
-.form-card {
-    max-width: 1000px;
+.form-container, .form-card {
     background: #ffffff;
-    border: 1px solid #e5e7eb;
-    border-radius: 8px;
-    padding: 24px;
+    border: 1px solid var(--slate-200);
+    border-radius: 0.875rem;
+    padding: 1.75rem;
+    box-shadow: var(--shadow-card);
 }
-
-/* Form grid */
 
 .form-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 18px 20px;
+    gap: 1.25rem;
+    margin-bottom: 1.5rem;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 1rem;
 }
 
 .form-group {
     display: flex;
     flex-direction: column;
+    margin-bottom: 1rem;
 }
 
-.form-group.full-width {
+.form-group.full-width, .form-group-full {
     grid-column: 1 / -1;
 }
 
-/* Labels */
-
-.form-label {
-    margin-bottom: 6px;
-    color: #374151;
-    font-size: 13px;
+.form-group label {
+    font-size: 0.825rem;
     font-weight: 600;
+    color: var(--slate-700);
+    margin-bottom: 0.4rem;
 }
 
-.form-label .required {
-    color: #dc2626;
+.form-group label span, .required {
+    color: #ef4444;
 }
 
-/* Inputs */
-
-.form-control {
+.form-group input,
+.form-group select,
+.form-group textarea,
+.form-control,
+.form-select {
     width: 100%;
-    padding: 10px 12px;
-    border: 1px solid #d1d5db;
-    border-radius: 6px;
-    background: #ffffff;
-    color: #111827;
-    font-size: 14px;
-    outline: none;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    padding: 0.6rem 0.85rem;
+    font-size: 0.875rem;
+    font-family: inherit;
+    color: var(--slate-900);
+    background-color: #ffffff;
+    border: 1px solid var(--slate-300);
+    border-radius: 0.5rem;
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
 }
 
-.form-control:focus {
-    border-color: #2563eb;
-    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus,
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--primary);
+    outline: 0;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
 }
 
-.form-control::placeholder {
-    color: #9ca3af;
-}
-
-/* Select */
-
-select.form-control {
-    cursor: pointer;
-}
-
-/* Textarea */
-
-textarea.form-control {
-    min-height: 110px;
-    resize: vertical;
-}
-
-/* File input */
-
-input[type="file"].form-control {
-    padding: 8px;
-}
-
-/* Checkbox and radio */
-
-.form-check {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.form-check input {
-    width: 16px;
-    height: 16px;
-}
-
-.form-check label {
-    color: #374151;
-    font-size: 14px;
-}
-
-/* Help text */
-
-.form-help {
-    margin-top: 5px;
-    color: #6b7280;
-    font-size: 12px;
-}
-
-/* Validation */
-
-.form-error {
-    margin-top: 5px;
-    color: #dc2626;
-    font-size: 12px;
-}
-
-.form-control.error {
-    border-color: #dc2626;
-}
-
-.form-control.success {
-    border-color: #16a34a;
-}
-
-/* Form actions */
-
-.form-footer {
+.form-actions {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: 10px;
-    margin-top: 24px;
-    padding-top: 20px;
-    border-top: 1px solid #e5e7eb;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--slate-200);
 }
 
-/* Search/filter forms */
-
-.filter-form {
+/* ----------------------------------------------------
+   Auth Page Styling
+---------------------------------------------------- */
+.auth-page {
+    min-height: 100vh;
     display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-bottom: 20px;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 15% 20%, rgba(79, 70, 229, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 85% 80%, rgba(139, 92, 246, 0.08) 0%, transparent 40%),
+                var(--slate-50);
+    padding: 2rem 1rem;
 }
 
-.filter-group {
-    min-width: 180px;
+.auth-container {
+    width: 100%;
+    max-width: 440px;
 }
 
-/* Inline form */
-
-.inline-form {
-    display: inline;
+.auth-card {
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: 1.25rem;
+    padding: 2.25rem;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 8px 10px -6px rgba(0, 0, 0, 0.04);
 }
 
-/* Form section */
-
-.form-section {
-    margin-bottom: 28px;
+.auth-header {
+    text-align: center;
+    margin-bottom: 2rem;
 }
 
-.form-section:last-child {
-    margin-bottom: 0;
+.auth-header h1 {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--slate-900);
+    letter-spacing: -0.025em;
+    margin: 0.5rem 0 0.25rem 0;
 }
 
-.form-section-title {
-    margin-bottom: 16px;
-    padding-bottom: 8px;
-    border-bottom: 1px solid #e5e7eb;
-    color: #111827;
-    font-size: 16px;
-    font-weight: 700;
+.auth-header p {
+    font-size: 0.875rem;
+    color: var(--slate-500);
+    margin: 0;
 }
 
-/* Read-only fields */
-
-.form-control:read-only {
-    background: #f9fafb;
-    cursor: not-allowed;
+.auth-form .form-group {
+    margin-bottom: 1.25rem;
 }
 
-/* Disabled fields */
-
-.form-control:disabled {
-    background: #f3f4f6;
-    color: #6b7280;
-    cursor: not-allowed;
+.auth-form label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--slate-700);
+    margin-bottom: 0.4rem;
 }
 
-/* Responsive */
+.auth-form .form-actions {
+    border-top: none;
+    margin-top: 1.5rem;
+    padding-top: 0;
+}
 
-@media (max-width: 700px) {
-    .form-grid {
+.auth-form .btn-primary {
+    width: 100%;
+    padding: 0.75rem;
+    font-size: 0.95rem;
+}
+
+.auth-links {
+    margin-top: 1.25rem;
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.auth-links a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.auth-links a:hover {
+    text-decoration: underline;
+}
+
+.demo-credentials-box {
+    margin-top: 1.5rem;
+    padding: 0.85rem 1rem;
+    background-color: var(--slate-50);
+    border: 1px dashed var(--slate-300);
+    border-radius: 0.625rem;
+    font-size: 0.8rem;
+    color: var(--slate-600);
+}
+
+@media (max-width: 640px) {
+    .form-grid, .form-row {
         grid-template-columns: 1fr;
-    }
-
-    .form-group.full-width {
-        grid-column: auto;
-    }
-
-    .form-card {
-        padding: 18px;
-    }
-
-    .form-footer {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .form-footer .btn {
-        width: 100%;
-    }
-
-    .filter-form {
-        flex-direction: column;
-        align-items: stretch;
-    }
-
-    .filter-group {
-        width: 100%;
     }
 }

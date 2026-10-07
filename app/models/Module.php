@@ -3,15 +3,43 @@
 class Module extends Model
 {
     /**
-     * Get modules for a project.
+     * Get all modules with project name and assigned members.
+     */
+    public function getAll(): array
+    {
+        return $this->fetchAll(
+            "SELECT
+                modules.*,
+                projects.project_name,
+                GROUP_CONCAT(DISTINCT COALESCE(users.name, project_people.person_name) ORDER BY users.name SEPARATOR ', ') AS assigned_members
+             FROM modules
+             LEFT JOIN projects ON projects.id = modules.project_id
+             LEFT JOIN module_assignments ON module_assignments.module_id = modules.id
+             LEFT JOIN project_people ON project_people.id = module_assignments.project_person_id
+             LEFT JOIN users ON users.id = project_people.user_id
+             GROUP BY modules.id
+             ORDER BY modules.created_at DESC"
+        );
+    }
+
+    /**
+     * Get modules for a project with assigned members.
      */
     public function getByProject(int $projectId): array
     {
         return $this->fetchAll(
-            "SELECT *
+            "SELECT
+                modules.*,
+                projects.project_name,
+                GROUP_CONCAT(DISTINCT COALESCE(users.name, project_people.person_name) ORDER BY users.name SEPARATOR ', ') AS assigned_members
              FROM modules
-             WHERE project_id = :project_id
-             ORDER BY created_at ASC",
+             LEFT JOIN projects ON projects.id = modules.project_id
+             LEFT JOIN module_assignments ON module_assignments.module_id = modules.id
+             LEFT JOIN project_people ON project_people.id = module_assignments.project_person_id
+             LEFT JOIN users ON users.id = project_people.user_id
+             WHERE modules.project_id = :project_id
+             GROUP BY modules.id
+             ORDER BY modules.created_at ASC",
             [
                 'project_id' => $projectId
             ]
@@ -24,9 +52,12 @@ class Module extends Model
     public function findById(int $id): ?array
     {
         return $this->fetch(
-            "SELECT *
+            "SELECT
+                modules.*,
+                projects.project_name
              FROM modules
-             WHERE id = :id
+             LEFT JOIN projects ON projects.id = modules.project_id
+             WHERE modules.id = :id
              LIMIT 1",
             [
                 'id' => $id
@@ -85,6 +116,7 @@ class Module extends Model
         $statement = $this->query(
             "UPDATE modules
              SET
+                project_id = :project_id,
                 module_name = :module_name,
                 description = :description,
                 start_date = :start_date,
@@ -95,6 +127,7 @@ class Module extends Model
              WHERE id = :id",
             [
                 'id' => $id,
+                'project_id' => $data['project_id'],
                 'module_name' => $data['module_name'],
                 'description' => $data['description'] ?? null,
                 'start_date' => $data['start_date'] ?? null,
@@ -122,5 +155,36 @@ class Module extends Model
         );
 
         return $statement->rowCount() > 0;
+    }
+
+    /**
+     * Get modules assigned to or associated with a user.
+     */
+    public function getByUser(int $userId): array
+    {
+        return $this->fetchAll(
+            "SELECT
+                modules.*,
+                projects.project_name,
+                (SELECT GROUP_CONCAT(DISTINCT COALESCE(u.name, pp.person_name) ORDER BY u.name SEPARATOR ', ')
+                 FROM module_assignments ma
+                 LEFT JOIN project_people pp ON pp.id = ma.project_person_id
+                 LEFT JOIN users u ON u.id = pp.user_id
+                 WHERE ma.module_id = modules.id) AS assigned_members
+             FROM modules
+             INNER JOIN projects ON projects.id = modules.project_id
+             WHERE modules.id IN (
+                 SELECT ma2.module_id FROM module_assignments ma2
+                 INNER JOIN project_people pp2 ON pp2.id = ma2.project_person_id
+                 WHERE pp2.user_id = :user_id
+             ) OR modules.project_id IN (
+                 SELECT project_id FROM project_people WHERE user_id = :user_id2
+             )
+             ORDER BY modules.created_at DESC",
+            [
+                'user_id' => $userId,
+                'user_id2' => $userId
+            ]
+        );
     }
 }

@@ -14,34 +14,45 @@ class TaskController extends Controller
     }
 
     /**
-     * Show tasks for a module.
+     * Show tasks.
      */
     public function index(): void
     {
         requireLogin();
 
-        $moduleId = (int) (
-            $_GET['module_id'] ?? 0
-        );
+        $userId = Auth::id();
+        $moduleId = (int) ($_GET['module_id'] ?? 0);
+        $filter = $_GET['filter'] ?? (isTeamMember() ? 'my' : 'all');
+        $allModules = $this->moduleModel->getAll();
 
-        $module = $this->moduleModel->findById($moduleId);
-
-        if (!$module) {
-            http_response_code(404);
-            echo 'Module not found.';
-            return;
+        if (isTeamMember() && $filter === 'my' && $moduleId <= 0) {
+            $module = null;
+            $tasks = $this->taskModel->getByUser($userId);
+            $assignments = $this->assignmentModel->getAll();
+        } elseif ($moduleId > 0) {
+            $module = $this->moduleModel->findById($moduleId);
+            $tasks = $this->taskModel->getByModule($moduleId);
+            $assignments = $this->assignmentModel->getByModule($moduleId);
+        } else {
+            $module = null;
+            $tasks = $this->taskModel->getAll();
+            $assignments = $this->assignmentModel->getAll();
         }
 
-        $tasks = $this->taskModel
-            ->getByModule($moduleId);
-
-        $assignments = $this->assignmentModel
-            ->getByModule($moduleId);
+        $myTasksCount = isTeamMember() ? count($this->taskModel->getByUser($userId)) : 0;
+        $allTasksCount = count($this->taskModel->getAll());
+        $userTaskIds = isTeamMember() ? $this->taskModel->getUserTaskIds($userId) : [];
 
         $this->view('tasks/index', [
             'module' => $module,
+            'modules' => $allModules,
             'tasks' => $tasks,
-            'assignments' => $assignments
+            'assignments' => $assignments,
+            'filter' => $filter,
+            'myTasksCount' => $myTasksCount,
+            'allTasksCount' => $allTasksCount,
+            'userTaskIds' => $userTaskIds,
+            'pageTitle' => isTeamMember() && $filter === 'my' ? 'My Assigned Tasks' : ($module ? 'Tasks: ' . $module['module_name'] : 'Tasks Pipeline')
         ]);
     }
 
@@ -52,24 +63,23 @@ class TaskController extends Controller
     {
         requireLogin();
 
-        $moduleId = (int) (
-            $_GET['module_id'] ?? 0
-        );
-
-        $module = $this->moduleModel->findById($moduleId);
-
-        if (!$module) {
-            http_response_code(404);
-            echo 'Module not found.';
-            return;
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can create tasks.');
+            redirectTo('tasks');
         }
 
-        $assignments = $this->assignmentModel
-            ->getByModule($moduleId);
+        $moduleId = (int) ($_GET['module_id'] ?? 0);
+        $module = $moduleId > 0 ? $this->moduleModel->findById($moduleId) : null;
+        $modules = $this->moduleModel->getAll();
+        $assignments = $moduleId > 0
+            ? $this->assignmentModel->getByModule($moduleId)
+            : $this->assignmentModel->getAll();
 
         $this->view('tasks/create', [
             'module' => $module,
-            'assignments' => $assignments
+            'modules' => $modules,
+            'assignments' => $assignments,
+            'pageTitle' => 'Add Task'
         ]);
     }
 
@@ -80,45 +90,149 @@ class TaskController extends Controller
     {
         requireLogin();
 
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can create tasks.');
+            redirectTo('tasks');
+        }
+
         $data = [
-            'module_id' => (int) (
-                $_POST['module_id'] ?? 0
-            ),
-            'module_assignment_id' =>
-                !empty($_POST['module_assignment_id'])
-                    ? (int) $_POST['module_assignment_id']
-                    : null,
-            'task_name' => trim(
-                $_POST['task_name'] ?? ''
-            ),
-            'description' => trim(
-                $_POST['description'] ?? ''
-            ),
-            'start_date' =>
-                $_POST['start_date'] ?? null,
-            'expected_end_date' =>
-                $_POST['expected_end_date'] ?? null,
-            'actual_end_date' =>
-                $_POST['actual_end_date'] ?? null,
-            'expected_duration' =>
-                $_POST['expected_duration'] ?? null,
-            'actual_duration' =>
-                $_POST['actual_duration'] ?? null,
-            'progress_percentage' =>
-                $_POST['progress_percentage'] ?? 0,
-            'priority' =>
-                $_POST['priority'] ?? null,
-            'status' =>
-                $_POST['status'] ?? 'TODO',
-            'dependencies' => trim(
-                $_POST['dependencies'] ?? ''
-            ),
-            'milestone' => trim(
-                $_POST['milestone'] ?? ''
-            ),
-            'deliverable' => trim(
-                $_POST['deliverable'] ?? ''
-            )
+            'module_id' => (int) ($_POST['module_id'] ?? 0),
+            'module_assignment_id' => !empty($_POST['module_assignment_id'])
+                ? (int) $_POST['module_assignment_id']
+                : null,
+            'task_name' => trim($_POST['task_name'] ?? ''),
+            'description' => trim($_POST['description'] ?? ''),
+            'start_date' => !empty($_POST['start_date']) ? $_POST['start_date'] : null,
+            'expected_end_date' => !empty($_POST['expected_end_date']) ? $_POST['expected_end_date'] : null,
+            'actual_end_date' => !empty($_POST['actual_end_date']) ? $_POST['actual_end_date'] : null,
+            'expected_duration' => !empty($_POST['expected_duration']) ? (float) $_POST['expected_duration'] : null,
+            'actual_duration' => !empty($_POST['actual_duration']) ? (float) $_POST['actual_duration'] : null,
+            'progress_percentage' => (float) ($_POST['progress_percentage'] ?? 0),
+            'priority' => !empty($_POST['priority']) ? $_POST['priority'] : 'MEDIUM',
+            'status' => $_POST['status'] ?? 'PENDING',
+            'dependencies' => trim($_POST['dependencies'] ?? ''),
+            'milestone' => trim($_POST['milestone'] ?? ''),
+            'deliverable' => trim($_POST['deliverable'] ?? ''),
+            'remarks' => trim($_POST['remarks'] ?? '')
+        ];
+
+        $errors = validateRequiredFields(
+            $data,
+            [
+                'module_id',
+                'task_name'
+            ]
+        );
+
+        if (!empty($errors) || $data['module_id'] <= 0) {
+            $_SESSION['old'] = $_POST;
+            Session::flash(
+                'error',
+                'Please select a module and enter the task name.'
+            );
+
+            redirectTo('tasks/create' . ($data['module_id'] > 0 ? '?module_id=' . $data['module_id'] : ''));
+        }
+
+        $this->taskModel->create($data);
+
+        unset($_SESSION['old']);
+        Session::flash(
+            'success',
+            'Task created successfully.'
+        );
+
+        redirectTo('tasks?module_id=' . $data['module_id']);
+    }
+
+    /**
+     * Show one task.
+     */
+    public function show(): void
+    {
+        requireLogin();
+
+        $id = (int) ($_GET['id'] ?? 0);
+
+        $task = $this->taskModel->findById($id);
+
+        if (!$task) {
+            Session::flash('error', 'Task not found.');
+            redirectTo('tasks');
+        }
+
+        $reports = (new DailyWorkReport())->getByTask($id);
+
+        $this->view('tasks/view', [
+            'task' => $task,
+            'reports' => $reports,
+            'pageTitle' => 'Task: ' . $task['task_name']
+        ]);
+    }
+
+    /**
+     * Show edit form.
+     */
+    public function edit(): void
+    {
+        requireLogin();
+
+        $id = (int) ($_GET['id'] ?? 0);
+
+        if (isTeamMember()) {
+            $userTaskIds = $this->taskModel->getUserTaskIds(Auth::id());
+            if (!in_array($id, $userTaskIds)) {
+                Session::flash('error', 'Access Denied: You can only edit tasks assigned to you.');
+                redirectTo('tasks');
+            }
+        }
+
+        $task = $this->taskModel->findById($id);
+
+        if (!$task) {
+            Session::flash('error', 'Task not found.');
+            redirectTo('tasks');
+        }
+
+        $modules = $this->moduleModel->getAll();
+        $assignments = $this->assignmentModel->getByModule($task['module_id']);
+
+        $this->view('tasks/edit', [
+            'task' => $task,
+            'modules' => $modules,
+            'assignments' => $assignments,
+            'pageTitle' => 'Edit Task'
+        ]);
+    }
+
+    /**
+     * Update a task.
+     */
+    public function update(): void
+    {
+        requireLogin();
+
+        $id = (int) ($_POST['id'] ?? 0);
+
+        $data = [
+            'module_id' => (int) ($_POST['module_id'] ?? 0),
+            'module_assignment_id' => !empty($_POST['module_assignment_id'])
+                ? (int) $_POST['module_assignment_id']
+                : null,
+            'task_name' => trim($_POST['task_name'] ?? ''),
+            'description' => trim($_POST['description'] ?? ''),
+            'start_date' => !empty($_POST['start_date']) ? $_POST['start_date'] : null,
+            'expected_end_date' => !empty($_POST['expected_end_date']) ? $_POST['expected_end_date'] : null,
+            'actual_end_date' => !empty($_POST['actual_end_date']) ? $_POST['actual_end_date'] : null,
+            'expected_duration' => !empty($_POST['expected_duration']) ? (float) $_POST['expected_duration'] : null,
+            'actual_duration' => !empty($_POST['actual_duration']) ? (float) $_POST['actual_duration'] : null,
+            'progress_percentage' => (float) ($_POST['progress_percentage'] ?? 0),
+            'priority' => !empty($_POST['priority']) ? $_POST['priority'] : 'MEDIUM',
+            'status' => $_POST['status'] ?? 'PENDING',
+            'dependencies' => trim($_POST['dependencies'] ?? ''),
+            'milestone' => trim($_POST['milestone'] ?? ''),
+            'deliverable' => trim($_POST['deliverable'] ?? ''),
+            'remarks' => trim($_POST['remarks'] ?? '')
         ];
 
         $errors = validateRequiredFields(
@@ -132,100 +246,7 @@ class TaskController extends Controller
         if (!empty($errors)) {
             Session::flash(
                 'error',
-                'Task name is required.'
-            );
-
-            redirectTo(
-                'tasks/create?module_id='
-                . $data['module_id']
-            );
-        }
-
-        $this->taskModel->create($data);
-
-        Session::flash(
-            'success',
-            'Task created successfully.'
-        );
-
-        redirectTo(
-            'tasks?module_id='
-            . $data['module_id']
-        );
-    }
-
-    /**
-     * Show a task.
-     */
-    public function view(): void
-    {
-        requireLogin();
-
-        $id = (int) ($_GET['id'] ?? 0);
-
-        $task = $this->taskModel->findById($id);
-
-        if (!$task) {
-            http_response_code(404);
-            echo 'Task not found.';
-            return;
-        }
-
-        $this->view('tasks/view', [
-            'task' => $task
-        ]);
-    }
-
-    /**
-     * Show edit form.
-     */
-    public function edit(): void
-    {
-        requireLogin();
-
-        $id = (int) ($_GET['id'] ?? 0);
-
-        $task = $this->taskModel->findById($id);
-
-        if (!$task) {
-            http_response_code(404);
-            echo 'Task not found.';
-            return;
-        }
-
-        $assignments = $this->assignmentModel
-            ->getByModule($task['module_id']);
-
-        $this->view('tasks/edit', [
-            'task' => $task,
-            'assignments' => $assignments
-        ]);
-    }
-
-    /**
-     * Update a task.
-     */
-    public function update(): void
-    {
-        requireLogin();
-
-        $id = (int) ($_POST['id'] ?? 0);
-
-        $data = $_POST;
-
-        $data['task_name'] = trim(
-            $_POST['task_name'] ?? ''
-        );
-
-        $errors = validateRequiredFields(
-            $data,
-            ['task_name']
-        );
-
-        if (!empty($errors)) {
-            Session::flash(
-                'error',
-                'Task name is required.'
+                'Please enter the task name.'
             );
 
             redirectTo('tasks/edit?id=' . $id);
@@ -238,10 +259,7 @@ class TaskController extends Controller
             'Task updated successfully.'
         );
 
-        redirectTo(
-            'tasks?module_id='
-            . (int) ($_POST['module_id'] ?? 0)
-        );
+        redirectTo('tasks?module_id=' . $data['module_id']);
     }
 
     /**
@@ -251,20 +269,30 @@ class TaskController extends Controller
     {
         requireLogin();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        $moduleId = (int) (
-            $_POST['module_id'] ?? 0
-        );
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can delete tasks.');
+            redirectTo('tasks');
+        }
 
-        $this->taskModel->delete($id);
+        $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
+        $task = $this->taskModel->findById($id);
+        $moduleId = $task['module_id'] ?? 0;
 
-        Session::flash(
-            'success',
-            'Task deleted successfully.'
-        );
+        if ($id > 0) {
+            try {
+                $this->taskModel->delete($id);
+                Session::flash(
+                    'success',
+                    'Task deleted successfully.'
+                );
+            } catch (Exception $e) {
+                Session::flash(
+                    'error',
+                    'Cannot delete task with linked daily work reports.'
+                );
+            }
+        }
 
-        redirectTo(
-            'tasks?module_id=' . $moduleId
-        );
+        redirectTo($moduleId > 0 ? 'tasks?module_id=' . $moduleId : 'tasks');
     }
 }

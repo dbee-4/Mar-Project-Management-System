@@ -12,30 +12,39 @@ class ModuleController extends Controller
     }
 
     /**
-     * Show modules for a project.
+     * Show modules.
      */
     public function index(): void
     {
         requireLogin();
 
-        $projectId = (int) (
-            $_GET['project_id'] ?? 0
-        );
+        $userId = Auth::id();
+        $projectId = (int) ($_GET['project_id'] ?? 0);
+        $filter = $_GET['filter'] ?? (isTeamMember() ? 'my' : 'all');
+        $projects = $this->projectModel->getAll();
 
-        $project = $this->projectModel->findById($projectId);
-
-        if (!$project) {
-            http_response_code(404);
-            echo 'Project not found.';
-            return;
+        if ($projectId > 0) {
+            $project = $this->projectModel->findById($projectId);
+            $modules = $this->moduleModel->getByProject($projectId);
+        } elseif (isTeamMember() && $filter === 'my') {
+            $project = null;
+            $modules = $this->moduleModel->getByUser($userId);
+        } else {
+            $project = null;
+            $modules = $this->moduleModel->getAll();
         }
 
-        $modules = $this->moduleModel
-            ->getByProject($projectId);
+        $myModulesCount = isTeamMember() ? count($this->moduleModel->getByUser($userId)) : 0;
+        $allModulesCount = count($this->moduleModel->getAll());
 
         $this->view('modules/index', [
             'project' => $project,
-            'modules' => $modules
+            'projects' => $projects,
+            'modules' => $modules,
+            'filter' => $filter,
+            'myModulesCount' => $myModulesCount,
+            'allModulesCount' => $allModulesCount,
+            'pageTitle' => isTeamMember() && $filter === 'my' ? 'My Assigned Modules' : ($project ? 'Modules: ' . $project['project_name'] : 'All Modules')
         ]);
     }
 
@@ -46,20 +55,19 @@ class ModuleController extends Controller
     {
         requireLogin();
 
-        $projectId = (int) (
-            $_GET['project_id'] ?? 0
-        );
-
-        $project = $this->projectModel->findById($projectId);
-
-        if (!$project) {
-            http_response_code(404);
-            echo 'Project not found.';
-            return;
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can add modules.');
+            redirectTo('modules');
         }
 
+        $projectId = (int) ($_GET['project_id'] ?? 0);
+        $project = $projectId > 0 ? $this->projectModel->findById($projectId) : null;
+        $projects = $this->projectModel->getAll();
+
         $this->view('modules/create', [
-            'project' => $project
+            'project' => $project,
+            'projects' => $projects,
+            'pageTitle' => 'Add Module'
         ]);
     }
 
@@ -70,24 +78,131 @@ class ModuleController extends Controller
     {
         requireLogin();
 
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can add modules.');
+            redirectTo('modules');
+        }
+
         $data = [
-            'project_id' => (int) (
-                $_POST['project_id'] ?? 0
-            ),
-            'module_name' => trim(
-                $_POST['module_name'] ?? ''
-            ),
-            'description' => trim(
-                $_POST['description'] ?? ''
-            ),
-            'start_date' => $_POST['start_date'] ?? null,
-            'expected_end_date' =>
-                $_POST['expected_end_date'] ?? null,
-            'actual_end_date' =>
-                $_POST['actual_end_date'] ?? null,
+            'project_id' => (int) ($_POST['project_id'] ?? 0),
+            'module_name' => trim($_POST['module_name'] ?? ''),
+            'description' => trim($_POST['description'] ?? ''),
+            'start_date' => !empty($_POST['start_date']) ? $_POST['start_date'] : null,
+            'expected_end_date' => !empty($_POST['expected_end_date']) ? $_POST['expected_end_date'] : null,
+            'actual_end_date' => !empty($_POST['actual_end_date']) ? $_POST['actual_end_date'] : null,
             'status' => $_POST['status'] ?? 'PLANNED',
-            'progress_percentage' =>
-                $_POST['progress_percentage'] ?? 0
+            'progress_percentage' => (float) ($_POST['progress_percentage'] ?? 0)
+        ];
+
+        $errors = validateRequiredFields(
+            $data,
+            [
+                'project_id',
+                'module_name'
+            ]
+        );
+
+        if (!empty($errors) || $data['project_id'] <= 0) {
+            $_SESSION['old'] = $_POST;
+            Session::flash(
+                'error',
+                'Please select a project and provide a module name.'
+            );
+
+            redirectTo('modules/create' . ($data['project_id'] > 0 ? '?project_id=' . $data['project_id'] : ''));
+        }
+
+        $this->moduleModel->create($data);
+
+        unset($_SESSION['old']);
+        Session::flash(
+            'success',
+            'Module created successfully.'
+        );
+
+        redirectTo('modules?project_id=' . $data['project_id']);
+    }
+
+    /**
+     * Show a module.
+     */
+    public function show(): void
+    {
+        requireLogin();
+
+        $id = (int) ($_GET['id'] ?? 0);
+
+        $module = $this->moduleModel->findById($id);
+
+        if (!$module) {
+            Session::flash('error', 'Module not found.');
+            redirectTo('modules');
+        }
+
+        $tasks = (new Task())->getByModule($id);
+        $assignments = (new ModuleAssignment())->getByModule($id);
+
+        $this->view('modules/view', [
+            'module' => $module,
+            'tasks' => $tasks,
+            'assignments' => $assignments,
+            'pageTitle' => 'Module: ' . $module['module_name']
+        ]);
+    }
+
+    /**
+     * Show edit form.
+     */
+    public function edit(): void
+    {
+        requireLogin();
+
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can edit modules.');
+            redirectTo('modules');
+        }
+
+        $id = (int) ($_GET['id'] ?? 0);
+
+        $module = $this->moduleModel->findById($id);
+
+        if (!$module) {
+            Session::flash('error', 'Module not found.');
+            redirectTo('modules');
+        }
+
+        $projects = $this->projectModel->getAll();
+
+        $this->view('modules/edit', [
+            'module' => $module,
+            'projects' => $projects,
+            'pageTitle' => 'Edit Module'
+        ]);
+    }
+
+    /**
+     * Update a module.
+     */
+    public function update(): void
+    {
+        requireLogin();
+
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can edit modules.');
+            redirectTo('modules');
+        }
+
+        $id = (int) ($_POST['id'] ?? 0);
+
+        $data = [
+            'project_id' => (int) ($_POST['project_id'] ?? 0),
+            'module_name' => trim($_POST['module_name'] ?? ''),
+            'description' => trim($_POST['description'] ?? ''),
+            'start_date' => !empty($_POST['start_date']) ? $_POST['start_date'] : null,
+            'expected_end_date' => !empty($_POST['expected_end_date']) ? $_POST['expected_end_date'] : null,
+            'actual_end_date' => !empty($_POST['actual_end_date']) ? $_POST['actual_end_date'] : null,
+            'status' => $_POST['status'] ?? 'PLANNED',
+            'progress_percentage' => (float) ($_POST['progress_percentage'] ?? 0)
         ];
 
         $errors = validateRequiredFields(
@@ -101,74 +216,7 @@ class ModuleController extends Controller
         if (!empty($errors)) {
             Session::flash(
                 'error',
-                'Module name is required.'
-            );
-
-            redirectTo(
-                'modules/create?project_id='
-                . $data['project_id']
-            );
-        }
-
-        $this->moduleModel->create($data);
-
-        Session::flash(
-            'success',
-            'Module created successfully.'
-        );
-
-        redirectTo(
-            'modules?project_id='
-            . $data['project_id']
-        );
-    }
-
-    /**
-     * Show edit form.
-     */
-    public function edit(): void
-    {
-        requireLogin();
-
-        $id = (int) ($_GET['id'] ?? 0);
-
-        $module = $this->moduleModel->findById($id);
-
-        if (!$module) {
-            http_response_code(404);
-            echo 'Module not found.';
-            return;
-        }
-
-        $this->view('modules/edit', [
-            'module' => $module
-        ]);
-    }
-
-    /**
-     * Update a module.
-     */
-    public function update(): void
-    {
-        requireLogin();
-
-        $id = (int) ($_POST['id'] ?? 0);
-
-        $data = $_POST;
-
-        $data['module_name'] = trim(
-            $_POST['module_name'] ?? ''
-        );
-
-        $errors = validateRequiredFields(
-            $data,
-            ['module_name']
-        );
-
-        if (!empty($errors)) {
-            Session::flash(
-                'error',
-                'Module name is required.'
+                'Please enter the module name.'
             );
 
             redirectTo('modules/edit?id=' . $id);
@@ -181,10 +229,7 @@ class ModuleController extends Controller
             'Module updated successfully.'
         );
 
-        redirectTo(
-            'modules?project_id='
-            . (int) ($_POST['project_id'] ?? 0)
-        );
+        redirectTo('modules?project_id=' . $data['project_id']);
     }
 
     /**
@@ -194,20 +239,24 @@ class ModuleController extends Controller
     {
         requireLogin();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        $projectId = (int) (
-            $_POST['project_id'] ?? 0
-        );
+        if (!isManager()) {
+            Session::flash('error', 'Access Denied: Only project managers and administrators can delete modules.');
+            redirectTo('modules');
+        }
 
-        $this->moduleModel->delete($id);
+        $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
+        $module = $this->moduleModel->findById($id);
+        $projectId = $module['project_id'] ?? 0;
 
-        Session::flash(
-            'success',
-            'Module deleted successfully.'
-        );
+        if ($id > 0) {
+            try {
+                $this->moduleModel->delete($id);
+                Session::flash('success', 'Module deleted successfully.');
+            } catch (Exception $e) {
+                Session::flash('error', 'Cannot delete module with assigned tasks.');
+            }
+        }
 
-        redirectTo(
-            'modules?project_id=' . $projectId
-        );
+        redirectTo($projectId > 0 ? 'modules?project_id=' . $projectId : 'modules');
     }
 }

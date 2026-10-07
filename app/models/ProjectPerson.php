@@ -3,6 +3,25 @@
 class ProjectPerson extends Model
 {
     /**
+     * Get all assigned people across projects.
+     */
+    public function getAll(): array
+    {
+        return $this->fetchAll(
+            "SELECT
+                project_people.*,
+                COALESCE(users.name, project_people.person_name, 'Member') AS user_name,
+                users.email AS user_email,
+                projects.project_name,
+                COALESCE(project_people.assigned_at, project_people.created_at) AS assigned_date
+             FROM project_people
+             LEFT JOIN projects ON projects.id = project_people.project_id
+             LEFT JOIN users ON users.id = project_people.user_id
+             ORDER BY project_people.created_at DESC"
+        );
+    }
+
+    /**
      * Get people assigned to a project.
      */
     public function getByProject(int $projectId): array
@@ -10,11 +29,13 @@ class ProjectPerson extends Model
         return $this->fetchAll(
             "SELECT
                 project_people.*,
-                users.name AS user_name,
-                users.email AS user_email
+                COALESCE(users.name, project_people.person_name, 'Member') AS user_name,
+                users.email AS user_email,
+                projects.project_name,
+                COALESCE(project_people.assigned_at, project_people.created_at) AS assigned_date
              FROM project_people
-             LEFT JOIN users
-                ON users.id = project_people.user_id
+             LEFT JOIN projects ON projects.id = project_people.project_id
+             LEFT JOIN users ON users.id = project_people.user_id
              WHERE project_people.project_id = :project_id
              ORDER BY project_people.created_at ASC",
             [
@@ -29,9 +50,15 @@ class ProjectPerson extends Model
     public function findById(int $id): ?array
     {
         return $this->fetch(
-            "SELECT *
+            "SELECT
+                project_people.*,
+                COALESCE(users.name, project_people.person_name, 'Member') AS user_name,
+                users.email AS user_email,
+                projects.project_name
              FROM project_people
-             WHERE id = :id
+             LEFT JOIN projects ON projects.id = project_people.project_id
+             LEFT JOIN users ON users.id = project_people.user_id
+             WHERE project_people.id = :id
              LIMIT 1",
             [
                 'id' => $id

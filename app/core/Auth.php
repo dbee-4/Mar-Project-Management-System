@@ -61,7 +61,12 @@ class Auth
     {
         $id = Session::get('user_id');
 
-        return $id !== null ? (int) $id : null;
+        if ($id !== null) {
+            return (int) $id;
+        }
+
+        $user = self::user();
+        return isset($user['id']) ? (int) $user['id'] : null;
     }
 
     /**
@@ -69,7 +74,14 @@ class Auth
      */
     public static function role(): ?string
     {
-        return Session::get('role');
+        $role = Session::get('role');
+
+        if ($role !== null) {
+            return $role;
+        }
+
+        $user = self::user();
+        return $user['role'] ?? null;
     }
 
     /**
@@ -81,13 +93,37 @@ class Auth
     }
 
     /**
+     * Check if user is an Administrator.
+     */
+    public static function isAdmin(): bool
+    {
+        return self::role() === 'ADMIN';
+    }
+
+    /**
+     * Check if user is a Project Manager or Admin.
+     */
+    public static function isManager(): bool
+    {
+        $role = self::role();
+        return $role === 'ADMIN' || $role === 'PROJECT_MANAGER';
+    }
+
+    /**
+     * Check if user is a Team Member.
+     */
+    public static function isTeamMember(): bool
+    {
+        return self::role() === 'TEAM_MEMBER';
+    }
+
+    /**
      * Require authentication.
      */
     public static function requireAuth(): void
     {
         if (!self::check()) {
-            header('Location: /marproject1/public/login');
-            exit;
+            redirectTo('login');
         }
     }
 
@@ -112,8 +148,6 @@ class Auth
     public static function logout(): void
     {
         Session::destroy();
-
-        header('Location: /marproject1/public/login');
-        exit;
+        redirectTo('login');
     }
 }

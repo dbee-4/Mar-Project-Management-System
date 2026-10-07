@@ -18,24 +18,22 @@ class DocumentController extends Controller
     {
         requireLogin();
 
-        $projectId = (int) (
-            $_GET['project_id'] ?? 0
-        );
+        $projectId = (int) ($_GET['project_id'] ?? 0);
+        $allProjects = $this->projectModel->getAll();
 
-        $project = $this->projectModel->findById($projectId);
-
-        if (!$project) {
-            http_response_code(404);
-            echo 'Project not found.';
-            return;
+        if ($projectId > 0) {
+            $project = $this->projectModel->findById($projectId);
+            $documents = $this->documentModel->getByProject($projectId);
+        } else {
+            $project = null;
+            $documents = $this->documentModel->getAll();
         }
-
-        $documents = $this->documentModel
-            ->getByProject($projectId);
 
         $this->view('documents/index', [
             'project' => $project,
-            'documents' => $documents
+            'projects' => $allProjects,
+            'documents' => $documents,
+            'pageTitle' => $project ? 'Documents: ' . $project['project_name'] : 'All Documents'
         ]);
     }
 
@@ -46,20 +44,14 @@ class DocumentController extends Controller
     {
         requireLogin();
 
-        $projectId = (int) (
-            $_GET['project_id'] ?? 0
-        );
-
-        $project = $this->projectModel->findById($projectId);
-
-        if (!$project) {
-            http_response_code(404);
-            echo 'Project not found.';
-            return;
-        }
+        $projectId = (int) ($_GET['project_id'] ?? 0);
+        $project = $projectId > 0 ? $this->projectModel->findById($projectId) : null;
+        $projects = $this->projectModel->getAll();
 
         $this->view('documents/upload', [
-            'project' => $project
+            'project' => $project,
+            'projects' => $projects,
+            'pageTitle' => 'Upload Document'
         ]);
     }
 
@@ -70,24 +62,28 @@ class DocumentController extends Controller
     {
         requireLogin();
 
-        $projectId = (int) (
-            $_POST['project_id'] ?? 0
-        );
+        $projectId = (int) ($_POST['project_id'] ?? 0);
+
+        if ($projectId <= 0) {
+            Session::flash('error', 'Please select a project for this document.');
+            redirectTo('documents/upload');
+        }
 
         if (!isValidUpload('document')) {
             Session::flash(
                 'error',
-                'Please select a valid file.'
+                'Please select a valid file to upload.'
             );
 
             redirectTo(
-                'documents/upload?project_id='
-                . $projectId
+                'documents/upload?project_id=' . $projectId
             );
         }
 
-        $directory = STORAGE_PATH
-            . '/uploads/project-documents';
+        $directory = STORAGE_PATH . '/uploads/project-documents';
+        if (!is_dir($directory)) {
+            mkdir($directory, 0777, true);
+        }
 
         $fileName = storeUploadedFile(
             'document',
@@ -101,8 +97,7 @@ class DocumentController extends Controller
             );
 
             redirectTo(
-                'documents/upload?project_id='
-                . $projectId
+                'documents/upload?project_id=' . $projectId
             );
         }
 
@@ -113,14 +108,10 @@ class DocumentController extends Controller
             'uploaded_by' => Auth::id(),
             'original_name' => $uploadedFile['name'],
             'stored_name' => $fileName,
-            'file_path' =>
-                'storage/uploads/project-documents/'
-                . $fileName,
+            'file_path' => 'storage/uploads/project-documents/' . $fileName,
             'file_type' => $uploadedFile['type'] ?? null,
             'file_size' => $uploadedFile['size'] ?? null,
-            'description' => trim(
-                $_POST['description'] ?? ''
-            )
+            'description' => trim($_POST['description'] ?? '')
         ];
 
         $this->documentModel->create($data);
@@ -130,9 +121,7 @@ class DocumentController extends Controller
             'Document uploaded successfully.'
         );
 
-        redirectTo(
-            'documents?project_id=' . $projectId
-        );
+        redirectTo('documents?project_id=' . $projectId);
     }
 
     /**
@@ -142,32 +131,32 @@ class DocumentController extends Controller
     {
         requireLogin();
 
-        $id = (int) ($_POST['id'] ?? 0);
-        $projectId = (int) (
-            $_POST['project_id'] ?? 0
-        );
-
+        $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
         $document = $this->documentModel->findById($id);
+        $projectId = $document['project_id'] ?? 0;
 
-        if ($document) {
-            $filePath = ROOT_PATH
-                . '/'
-                . $document['file_path'];
-
-            if (file_exists($filePath)) {
-                unlink($filePath);
-            }
-
-            $this->documentModel->delete($id);
+        if (!$document) {
+            Session::flash('error', 'Document not found.');
+            redirectTo($projectId > 0 ? 'documents?project_id=' . $projectId : 'documents');
         }
 
+        if (isTeamMember() && (int) ($document['uploaded_by'] ?? 0) !== Auth::id()) {
+            Session::flash('error', 'Access denied. You can only delete documents that you uploaded yourself.');
+            redirectTo($projectId > 0 ? 'documents?project_id=' . $projectId : 'documents');
+        }
+
+        $filePath = ROOT_PATH . '/' . $document['file_path'];
+
+        if (file_exists($filePath)) {
+            @unlink($filePath);
+        }
+
+        $this->documentModel->delete($id);
         Session::flash(
             'success',
             'Document deleted successfully.'
         );
 
-        redirectTo(
-            'documents?project_id=' . $projectId
-        );
+        redirectTo($projectId > 0 ? 'documents?project_id=' . $projectId : 'documents');
     }
 }

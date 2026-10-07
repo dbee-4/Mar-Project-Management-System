@@ -27,39 +27,38 @@ class Router
     }
 
     public function dispatch(): void
-{
-    $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    {
+        $requestMethod = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-    $requestUri = parse_url(
-        $_SERVER['REQUEST_URI'] ?? '/',
-        PHP_URL_PATH
-    );
+        $requestUri = parse_url(
+            $_SERVER['REQUEST_URI'] ?? '/',
+            PHP_URL_PATH
+        );
 
-    // Remove the project folder from the URL
-    $basePath = '/marproject1/public';
+        // Strip the base path dynamically from the request URI
+        $basePath = getBaseUrl();
 
-    if (str_starts_with($requestUri, $basePath)) {
-        $requestUri = substr($requestUri, strlen($basePath));
-    }
-
-    $requestUri = $this->normalizeUri($requestUri);
-
-    foreach ($this->routes as $route) {
-        if (
-            $route['method'] !== strtoupper($requestMethod)
-            || $route['uri'] !== $requestUri
-        ) {
-            continue;
+        if ($basePath !== '' && str_starts_with($requestUri, $basePath)) {
+            $requestUri = substr($requestUri, strlen($basePath));
         }
 
-        $this->callAction($route['action']);
+        $requestUri = $this->normalizeUri($requestUri);
 
-        return;
-    }
+        foreach ($this->routes as $route) {
+            if (
+                $route['method'] !== strtoupper($requestMethod)
+                || $route['uri'] !== $requestUri
+            ) {
+                continue;
+            }
 
-    http_response_code(404);
+            $this->callAction($route['action']);
 
-    echo '404 - Page Not Found';
+            return;
+        }
+
+        http_response_code(404);
+        echo '404 - Page Not Found';
     }
 
     private function callAction(string $action): void
@@ -75,9 +74,13 @@ class Router
         $controller = new $controllerName();
 
         if (!method_exists($controller, $method)) {
-            throw new RuntimeException(
-                "Controller method not found: {$action}"
-            );
+            if ($method === 'view' && method_exists($controller, 'show')) {
+                $method = 'show';
+            } else {
+                throw new RuntimeException(
+                    "Controller method not found: {$action}"
+                );
+            }
         }
 
         $controller->$method();

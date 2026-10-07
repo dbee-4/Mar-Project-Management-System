@@ -26,9 +26,13 @@ class Project extends Model
         return $this->fetch(
             "SELECT
                 projects.*,
-                clients.client_name AS client_name
+                clients.client_name AS client_name,
+                clients.address AS client_address,
+                clients.contact_person AS client_contact_person,
+                clients.contact_email AS client_contact_email,
+                clients.contact_phone AS client_contact_phone
              FROM projects
-             INNER JOIN clients
+             LEFT JOIN clients
                 ON clients.id = projects.client_id
              WHERE projects.id = :id
              LIMIT 1",
@@ -228,5 +232,43 @@ class Project extends Model
         );
 
         return $statement->rowCount() > 0;
+    }
+
+    /**
+     * Get projects assigned to a specific user.
+     */
+    public function getByUser(int $userId): array
+    {
+        return $this->fetchAll(
+            "SELECT DISTINCT
+                projects.*,
+                clients.client_name AS client_name,
+                project_people.role AS my_role
+             FROM projects
+             INNER JOIN project_people ON project_people.project_id = projects.id
+             LEFT JOIN clients ON clients.id = projects.client_id
+             WHERE project_people.user_id = :user_id
+             ORDER BY projects.created_at DESC",
+            [
+                'user_id' => $userId
+            ]
+        );
+    }
+
+    /**
+     * Get array of project IDs assigned to a user.
+     */
+    public function getUserProjectIds(int $userId): array
+    {
+        $rows = $this->fetchAll(
+            "SELECT DISTINCT project_id
+             FROM project_people
+             WHERE user_id = :user_id",
+            [
+                'user_id' => $userId
+            ]
+        );
+
+        return array_map(fn($r) => (int) $r['project_id'], $rows);
     }
 }
