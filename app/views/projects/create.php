@@ -148,13 +148,58 @@ unset($_SESSION['old']);
                 <div class="col-12 col-md-3">
                     <label for="payment_status" class="form-label fw-semibold text-secondary small">Payment Status</label>
                     <select class="form-select" name="payment_status" id="payment_status">
-                        <option value="PENDING" selected>Pending</option>
-                        <option value="PARTIAL">Partial</option>
-                        <option value="PAID">Paid</option>
-                        <option value="NOT_APPLICABLE">N/A</option>
+                        <option value="PENDING" <?= (($old['payment_status'] ?? 'PENDING') === 'PENDING') ? 'selected' : '' ?>>Pending</option>
+                        <option value="PARTIAL" <?= (($old['payment_status'] ?? '') === 'PARTIAL') ? 'selected' : '' ?>>Partial</option>
+                        <option value="PAID" <?= (($old['payment_status'] ?? '') === 'PAID') ? 'selected' : '' ?>>Paid</option>
+                        <option value="NOT_APPLICABLE" <?= (($old['payment_status'] ?? '') === 'NOT_APPLICABLE') ? 'selected' : '' ?>>N/A</option>
                     </select>
                 </div>
+                <div class="col-12 col-md-3 payment-field-group" id="payment_date_group">
+                    <label for="payment_date" class="form-label fw-semibold text-secondary small">Payment Date</label>
+                    <input type="date" class="form-control" name="payment_date" id="payment_date" value="<?= htmlspecialchars($old['payment_date'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3 payment-field-group" id="remaining_amount_group">
+                    <label for="remaining_amount" class="form-label fw-semibold text-secondary small">Remaining Amount (USD)</label>
+                    <input type="number" step="0.01" min="0" class="form-control" name="remaining_amount" id="remaining_amount" placeholder="e.g. 25000.00" value="<?= htmlspecialchars($old['remaining_amount'] ?? '') ?>">
+                </div>
+                <div class="col-12 col-md-3 payment-field-group" id="remaining_payment_date_group">
+                    <label for="remaining_payment_date" class="form-label fw-semibold text-secondary small">Remaining Payment Date</label>
+                    <input type="date" class="form-control" name="remaining_payment_date" id="remaining_payment_date" value="<?= htmlspecialchars($old['remaining_payment_date'] ?? '') ?>">
+                </div>
             </div>
+
+            <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                const paymentStatusSelect = document.getElementById('payment_status');
+                const paymentDateGroup = document.getElementById('payment_date_group');
+                const remainingAmountGroup = document.getElementById('remaining_amount_group');
+                const remainingPaymentDateGroup = document.getElementById('remaining_payment_date_group');
+
+                const paymentDateInput = document.getElementById('payment_date');
+                const remainingAmountInput = document.getElementById('remaining_amount');
+                const remainingPaymentDateInput = document.getElementById('remaining_payment_date');
+
+                function togglePaymentFields() {
+                    const status = paymentStatusSelect.value;
+                    if (status === 'PARTIAL') {
+                        paymentDateGroup.style.display = 'block';
+                        remainingAmountGroup.style.display = 'block';
+                        remainingPaymentDateGroup.style.display = 'block';
+                    } else if (status === 'PAID') {
+                        paymentDateGroup.style.display = 'block';
+                        remainingAmountGroup.style.display = 'none';
+                        remainingPaymentDateGroup.style.display = 'none';
+                    } else {
+                        paymentDateGroup.style.display = 'none';
+                        remainingAmountGroup.style.display = 'none';
+                        remainingPaymentDateGroup.style.display = 'none';
+                    }
+                }
+
+                paymentStatusSelect.addEventListener('change', togglePaymentFields);
+                togglePaymentFields();
+            });
+            </script>
 
             <!-- Scope, Description & Tech Stack -->
             <h6 class="text-uppercase text-muted fw-bold fs-7 border-bottom pb-2 mb-3">Scope & Technical Specifications</h6>

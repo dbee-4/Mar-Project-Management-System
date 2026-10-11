@@ -93,6 +93,9 @@ class Project extends Model
                 tech_stack,
                 budget,
                 payment_status,
+                payment_date,
+                remaining_amount,
+                remaining_payment_date,
                 risks
             )
             VALUES
@@ -120,6 +123,9 @@ class Project extends Model
                 :tech_stack,
                 :budget,
                 :payment_status,
+                :payment_date,
+                :remaining_amount,
+                :remaining_payment_date,
                 :risks
             )",
             [
@@ -146,6 +152,9 @@ class Project extends Model
                 'tech_stack' => $data['tech_stack'] ?? null,
                 'budget' => $data['budget'] ?? null,
                 'payment_status' => $data['payment_status'] ?? null,
+                'payment_date' => $data['payment_date'] ?? null,
+                'remaining_amount' => $data['remaining_amount'] ?? null,
+                'remaining_payment_date' => $data['remaining_payment_date'] ?? null,
                 'risks' => $data['risks'] ?? null
             ]
         );
@@ -184,6 +193,9 @@ class Project extends Model
                 tech_stack = :tech_stack,
                 budget = :budget,
                 payment_status = :payment_status,
+                payment_date = :payment_date,
+                remaining_amount = :remaining_amount,
+                remaining_payment_date = :remaining_payment_date,
                 risks = :risks
              WHERE id = :id",
             [
@@ -211,6 +223,9 @@ class Project extends Model
                 'tech_stack' => $data['tech_stack'] ?? null,
                 'budget' => $data['budget'] ?? null,
                 'payment_status' => $data['payment_status'] ?? null,
+                'payment_date' => $data['payment_date'] ?? null,
+                'remaining_amount' => $data['remaining_amount'] ?? null,
+                'remaining_payment_date' => $data['remaining_payment_date'] ?? null,
                 'risks' => $data['risks'] ?? null
             ]
         );

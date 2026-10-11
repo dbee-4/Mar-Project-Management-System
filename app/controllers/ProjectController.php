@@ -105,8 +105,22 @@ class ProjectController extends Controller
             'tech_stack' => trim($_POST['tech_stack'] ?? ''),
             'budget' => !empty($_POST['budget']) ? (float) $_POST['budget'] : null,
             'payment_status' => !empty($_POST['payment_status']) ? $_POST['payment_status'] : 'PENDING',
+            'payment_date' => !empty($_POST['payment_date']) ? $_POST['payment_date'] : null,
+            'remaining_amount' => (isset($_POST['remaining_amount']) && $_POST['remaining_amount'] !== '') ? (float) $_POST['remaining_amount'] : null,
+            'remaining_payment_date' => !empty($_POST['remaining_payment_date']) ? $_POST['remaining_payment_date'] : null,
             'risks' => trim($_POST['risks'] ?? '')
         ];
+
+        // Payment logic & status handling based on payment_status
+        $paymentStatus = $data['payment_status'];
+        if ($paymentStatus === 'PAID') {
+            $data['remaining_amount'] = 0.00;
+            $data['remaining_payment_date'] = null;
+        } elseif ($paymentStatus === 'PENDING' || $paymentStatus === 'NOT_APPLICABLE') {
+            $data['payment_date'] = null;
+            $data['remaining_amount'] = null;
+            $data['remaining_payment_date'] = null;
+        }
 
         $errors = validateRequiredFields(
             $data,
@@ -117,11 +131,37 @@ class ProjectController extends Controller
             ]
         );
 
+        // Specific payment status validation rules
+        if ($paymentStatus === 'PARTIAL') {
+            if (empty($data['payment_date'])) {
+                $errors[] = 'Payment date is required when payment status is Partial.';
+            }
+            if ($data['remaining_amount'] === null) {
+                $errors[] = 'Remaining amount is required when payment status is Partial.';
+            }
+            if (empty($data['remaining_payment_date'])) {
+                $errors[] = 'Remaining payment date is required when payment status is Partial.';
+            }
+        } elseif ($paymentStatus === 'PAID') {
+            if (empty($data['payment_date'])) {
+                $errors[] = 'Payment date is required when payment status is Paid.';
+            }
+        }
+
+        if ($data['remaining_amount'] !== null) {
+            if ($data['remaining_amount'] < 0) {
+                $errors[] = 'Remaining amount cannot be negative.';
+            }
+            if ($data['budget'] !== null && $data['remaining_amount'] > $data['budget']) {
+                $errors[] = 'Remaining amount cannot exceed the total project budget.';
+            }
+        }
+
         if (!empty($errors)) {
             $_SESSION['old'] = $_POST;
             Session::flash(
                 'error',
-                'Please fill in all required fields.'
+                implode(' ', $errors)
             );
 
             redirectTo('projects/create');
@@ -248,8 +288,22 @@ class ProjectController extends Controller
             'tech_stack' => trim($_POST['tech_stack'] ?? ''),
             'budget' => !empty($_POST['budget']) ? (float) $_POST['budget'] : null,
             'payment_status' => !empty($_POST['payment_status']) ? $_POST['payment_status'] : 'PENDING',
+            'payment_date' => !empty($_POST['payment_date']) ? $_POST['payment_date'] : null,
+            'remaining_amount' => (isset($_POST['remaining_amount']) && $_POST['remaining_amount'] !== '') ? (float) $_POST['remaining_amount'] : null,
+            'remaining_payment_date' => !empty($_POST['remaining_payment_date']) ? $_POST['remaining_payment_date'] : null,
             'risks' => trim($_POST['risks'] ?? '')
         ];
+
+        // Payment logic & status handling based on payment_status
+        $paymentStatus = $data['payment_status'];
+        if ($paymentStatus === 'PAID') {
+            $data['remaining_amount'] = 0.00;
+            $data['remaining_payment_date'] = null;
+        } elseif ($paymentStatus === 'PENDING' || $paymentStatus === 'NOT_APPLICABLE') {
+            $data['payment_date'] = null;
+            $data['remaining_amount'] = null;
+            $data['remaining_payment_date'] = null;
+        }
 
         if ($data['project_type'] === 'PAST') {
             $data['status'] = 'COMPLETED';
@@ -265,10 +319,36 @@ class ProjectController extends Controller
             ]
         );
 
+        // Specific payment status validation rules
+        if ($paymentStatus === 'PARTIAL') {
+            if (empty($data['payment_date'])) {
+                $errors[] = 'Payment date is required when payment status is Partial.';
+            }
+            if ($data['remaining_amount'] === null) {
+                $errors[] = 'Remaining amount is required when payment status is Partial.';
+            }
+            if (empty($data['remaining_payment_date'])) {
+                $errors[] = 'Remaining payment date is required when payment status is Partial.';
+            }
+        } elseif ($paymentStatus === 'PAID') {
+            if (empty($data['payment_date'])) {
+                $errors[] = 'Payment date is required when payment status is Paid.';
+            }
+        }
+
+        if ($data['remaining_amount'] !== null) {
+            if ($data['remaining_amount'] < 0) {
+                $errors[] = 'Remaining amount cannot be negative.';
+            }
+            if ($data['budget'] !== null && $data['remaining_amount'] > $data['budget']) {
+                $errors[] = 'Remaining amount cannot exceed the total project budget.';
+            }
+        }
+
         if (!empty($errors)) {
             Session::flash(
                 'error',
-                'Please complete the required project fields.'
+                implode(' ', $errors)
             );
 
             redirectTo('projects/edit?id=' . $id);
