@@ -189,11 +189,13 @@ $router->post('/profile/update', 'ProfileController@update');
 
 $router->get('/users', 'UserController@index');
 $router->post('/users/update-role', 'UserController@updateRole');
+$router->post('/users/bulk-update-role', 'UserController@bulkUpdateRole');
 
 $router->get('/attendance', 'AttendanceController@index');
 $router->get('/attendance/my', 'AttendanceController@myAttendance');
 $router->post('/attendance/approve', 'AttendanceController@approve');
 $router->post('/attendance/reject', 'AttendanceController@reject');
+$router->post('/attendance/bulk-action', 'AttendanceController@bulkAction');
 
 $router->get('/accounting', 'AccountingController@index');
 $router->post('/accounting/store', 'AccountingController@store');

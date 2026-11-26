@@ -134,6 +134,22 @@ class TaskController extends Controller
             redirectTo('tasks/create' . ($data['module_id'] > 0 ? '?module_id=' . $data['module_id'] : ''));
         }
 
+        $assignMode = trim($_POST['assign_mode'] ?? 'single');
+        $bulkAssignmentIds = array_values(array_unique(array_filter(array_map('intval', $_POST['module_assignment_ids'] ?? []))));
+
+        if ($assignMode === 'bulk' && !empty($bulkAssignmentIds)) {
+            $createdCount = 0;
+            foreach ($bulkAssignmentIds as $maId) {
+                $row = $data;
+                $row['module_assignment_id'] = $maId;
+                $this->taskModel->create($row);
+                $createdCount++;
+            }
+            unset($_SESSION['old']);
+            Session::flash('success', $createdCount . ' task(s) created and assigned.');
+            redirectTo('tasks?module_id=' . $data['module_id']);
+        }
+
         $this->taskModel->create($data);
 
         unset($_SESSION['old']);

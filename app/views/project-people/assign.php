@@ -3,6 +3,9 @@
  * MAR Solutions - Assign Project Person View
  */
 $pageTitle = 'Assign Project Member';
+$project = $project ?? null;
+$projects = $projects ?? [];
+$users = $users ?? [];
 $flashError = Session::flash('error');
 ?>
 
@@ -34,6 +37,14 @@ $flashError = Session::flash('error');
     </div>
     <div class="card-body p-4">
         <form method="POST" action="<?= url('/project-people/store') ?>">
+            <div class="mb-3">
+                <div class="btn-group btn-group-sm" role="group" aria-label="Assignment Mode">
+                    <input type="radio" class="btn-check" name="assign_mode" id="ppModeSingle" value="single" checked>
+                    <label class="btn btn-outline-primary" for="ppModeSingle">Single Member</label>
+                    <input type="radio" class="btn-check" name="assign_mode" id="ppModeBulk" value="bulk">
+                    <label class="btn btn-outline-primary" for="ppModeBulk">Bulk Members</label>
+                </div>
+            </div>
             <div class="row g-3">
                 <div class="col-12 col-md-6">
                     <label for="project_id" class="form-label fw-semibold text-secondary small">
@@ -49,7 +60,7 @@ $flashError = Session::flash('error');
                     </select>
                 </div>
 
-                <div class="col-12 col-md-6">
+                <div class="col-12 col-md-6 pp-single-field">
                     <label for="user_id" class="form-label fw-semibold text-secondary small">
                         Registered User <span class="text-danger">*</span>
                     </label>
@@ -63,11 +74,33 @@ $flashError = Session::flash('error');
                     </select>
                 </div>
 
-                <div class="col-12 col-md-6">
+                <div class="col-12 col-md-6 pp-single-field">
                     <label for="person_name" class="form-label fw-semibold text-secondary small">
                         Custom Name (Optional override)
                     </label>
                     <input type="text" class="form-control" name="person_name" id="person_name" placeholder="Leave blank to use user's name">
+                </div>
+
+                <div class="col-12 pp-bulk-field d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label fw-semibold text-secondary small mb-0">
+                            Select Multiple Users <span class="text-danger">*</span>
+                        </label>
+                        <div class="form-check form-check-inline mb-0">
+                            <input class="form-check-input" type="checkbox" id="ppSelectAllUsers">
+                            <label class="form-check-label small" for="ppSelectAllUsers">Select All</label>
+                        </div>
+                    </div>
+                    <div class="border rounded-3 p-2 bg-light" style="max-height: 190px; overflow-y: auto;">
+                        <?php foreach ($users ?? [] as $u): ?>
+                            <div class="form-check">
+                                <input class="form-check-input pp-bulk-user-cb" type="checkbox" name="user_ids[]" value="<?= (int) $u['id'] ?>" id="ppBulkUser<?= (int) $u['id'] ?>">
+                                <label class="form-check-label small" for="ppBulkUser<?= (int) $u['id'] ?>">
+                                    <?= htmlspecialchars($u['name']) ?> <span class="text-muted">(<?= htmlspecialchars($u['role']) ?> &bull; <?= htmlspecialchars($u['email']) ?>)</span>
+                                </label>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -103,3 +136,29 @@ $flashError = Session::flash('error');
         </form>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const singleRadio = document.getElementById('ppModeSingle');
+    const bulkRadio = document.getElementById('ppModeBulk');
+    const singleFields = document.querySelectorAll('.pp-single-field');
+    const bulkFields = document.querySelectorAll('.pp-bulk-field');
+    const selectAll = document.getElementById('ppSelectAllUsers');
+
+    function syncMode() {
+        const isBulk = bulkRadio.checked;
+        singleFields.forEach(el => el.classList.toggle('d-none', isBulk));
+        bulkFields.forEach(el => el.classList.toggle('d-none', !isBulk));
+    }
+
+    singleRadio.addEventListener('change', syncMode);
+    bulkRadio.addEventListener('change', syncMode);
+    syncMode();
+
+    if (selectAll) {
+        selectAll.addEventListener('change', function () {
+            document.querySelectorAll('.pp-bulk-user-cb').forEach(cb => cb.checked = this.checked);
+        });
+    }
+});
+</script>

@@ -44,10 +44,10 @@ $currentUid = (int) (currentUserId() ?? 0);
     <!-- Filters -->
     <div class="card border-0 shadow-sm rounded-4 mb-3">
         <div class="card-body py-3">
-            <form method="GET" action="<?= url('/bug-sheet') ?>" class="row g-2 align-items-end">
+            <form method="GET" action="<?= url('/bug-sheet') ?>" id="bugFilterForm" class="row g-2 align-items-end">
                 <div class="col-md-2">
                     <label class="form-label small text-muted mb-1">Project</label>
-                    <select name="project_id" class="form-select form-select-sm">
+                    <select name="project_id" id="filterProject" class="form-select form-select-sm bug-live-filter">
                         <option value="">All Projects</option>
                         <?php foreach ($projects as $p): ?>
                             <option value="<?= (int) $p['id'] ?>" <?= ((string) ($filters['project_id'] ?? '') === (string) $p['id']) ? 'selected' : '' ?>>
@@ -58,7 +58,7 @@ $currentUid = (int) (currentUserId() ?? 0);
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small text-muted mb-1">Execution Status</label>
-                    <select name="execution_status" class="form-select form-select-sm">
+                    <select name="execution_status" id="filterStatus" class="form-select form-select-sm bug-live-filter">
                         <option value="">All</option>
                         <option value="PASS" <?= (($filters['execution_status'] ?? '') === 'PASS') ? 'selected' : '' ?>>Pass</option>
                         <option value="FAIL" <?= (($filters['execution_status'] ?? '') === 'FAIL') ? 'selected' : '' ?>>Fail</option>
@@ -66,7 +66,7 @@ $currentUid = (int) (currentUserId() ?? 0);
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small text-muted mb-1">Severity</label>
-                    <select name="bug_severity" class="form-select form-select-sm">
+                    <select name="bug_severity" id="filterSeverity" class="form-select form-select-sm bug-live-filter">
                         <option value="">All</option>
                         <?php foreach (['LOW' => 'Low', 'MEDIUM' => 'Medium', 'HIGH' => 'High', 'CRITICAL' => 'Critical'] as $val => $lbl): ?>
                             <option value="<?= $val ?>" <?= (($filters['bug_severity'] ?? '') === $val) ? 'selected' : '' ?>><?= $lbl ?></option>
@@ -75,7 +75,7 @@ $currentUid = (int) (currentUserId() ?? 0);
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small text-muted mb-1">Reported To</label>
-                    <select name="reported_to_id" class="form-select form-select-sm">
+                    <select name="reported_to_id" id="filterReportedTo" class="form-select form-select-sm bug-live-filter">
                         <option value="">All Users</option>
                         <?php foreach ($users as $u): ?>
                             <option value="<?= (int) $u['id'] ?>" <?= ((string) ($filters['reported_to_id'] ?? '') === (string) $u['id']) ? 'selected' : '' ?>>
@@ -86,11 +86,10 @@ $currentUid = (int) (currentUserId() ?? 0);
                 </div>
                 <div class="col-md-2">
                     <label class="form-label small text-muted mb-1">Search</label>
-                    <input type="text" name="search" class="form-control form-control-sm" placeholder="Module, page..." value="<?= htmlspecialchars($filters['search'] ?? '') ?>">
+                    <input type="text" name="search" id="filterSearch" class="form-control form-control-sm bug-live-filter" placeholder="Module, page..." value="<?= htmlspecialchars($filters['search'] ?? '') ?>">
                 </div>
                 <div class="col-md-2 d-flex gap-1">
-                    <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
-                    <a href="<?= url('/bug-sheet') ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+                    <button type="button" id="resetBugFilters" class="btn btn-sm btn-outline-secondary w-100">Reset</button>
                 </div>
             </form>
         </div>
@@ -146,7 +145,12 @@ $currentUid = (int) (currentUserId() ?? 0);
                                         default => 'bug-outline-secondary',
                                     };
                                 ?>
-                                <tr>
+                                <tr class="bug-row"
+                                    data-project="<?= (int) ($b['project_id'] ?? 0) ?>"
+                                    data-status="<?= htmlspecialchars($b['execution_status']) ?>"
+                                    data-severity="<?= htmlspecialchars($b['bug_severity']) ?>"
+                                    data-reported-to="<?= (int) ($b['reported_to_id'] ?? 0) ?>"
+                                    data-search="<?= htmlspecialchars(strtolower(($b['module_name'] ?? '') . ' ' . ($b['page_name'] ?? '') . ' ' . ($b['actual_results'] ?? '') . ' ' . ($b['remarks'] ?? ''))) ?>">
                                     <td class="ps-3 fw-bold"><?= (int) $b['id'] ?></td>
                                     <td class="text-nowrap fw-semibold"><?= htmlspecialchars($b['project_name'] ?? 'General') ?></td>
                                     <td class="text-nowrap"><?= htmlspecialchars($b['module_name']) ?></td>
@@ -200,6 +204,9 @@ $currentUid = (int) (currentUserId() ?? 0);
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
+                            <tr id="noMatchingBugsRow" class="d-none">
+                                <td colspan="15" class="text-center py-4 text-muted">No matching entries found for the selected filters.</td>
+                            </tr>
                         <?php endif; ?>
                     </tbody>
                 </table>
@@ -480,6 +487,50 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
+    function runLiveBugFilter() {
+        const proj = document.getElementById('filterProject').value;
+        const status = document.getElementById('filterStatus').value;
+        const sev = document.getElementById('filterSeverity').value;
+        const rep = document.getElementById('filterReportedTo').value;
+        const q = document.getElementById('filterSearch').value.trim().toLowerCase();
+
+        let visibleCount = 0;
+        document.querySelectorAll('#bugSheetTable tbody tr.bug-row').forEach(function (row) {
+            const matchProj = !proj || row.dataset.project === proj;
+            const matchStatus = !status || row.dataset.status === status;
+            const matchSev = !sev || row.dataset.severity === sev;
+            const matchRep = !rep || row.dataset.reportedTo === rep;
+            const matchQ = !q || (row.dataset.search || '').includes(q);
+            const show = matchProj && matchStatus && matchSev && matchRep && matchQ;
+            row.classList.toggle('d-none', !show);
+            if (show) visibleCount++;
+        });
+
+        const noMatchRow = document.getElementById('noMatchingBugsRow');
+        if (noMatchRow) {
+            noMatchRow.classList.toggle('d-none', visibleCount > 0);
+        }
+    }
+
+    document.querySelectorAll('.bug-live-filter').forEach(function (el) {
+        el.addEventListener('change', runLiveBugFilter);
+        if (el.tagName === 'INPUT') {
+            el.addEventListener('input', runLiveBugFilter);
+        }
+    });
+
+    const resetBtn = document.getElementById('resetBugFilters');
+    if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+            document.getElementById('filterProject').value = '';
+            document.getElementById('filterStatus').value = '';
+            document.getElementById('filterSeverity').value = '';
+            document.getElementById('filterReportedTo').value = '';
+            document.getElementById('filterSearch').value = '';
+            runLiveBugFilter();
+        });
+    }
+
     document.querySelectorAll('.edit-bug-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
             document.getElementById('editBugId').value = this.dataset.id;
@@ -506,7 +557,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 function exportBugSheetCsv() {
     const table = document.getElementById('bugSheetTable');
-    const rows = Array.from(table.querySelectorAll('tr'));
+    const rows = Array.from(table.querySelectorAll('tr')).filter(r => !r.classList.contains('d-none') && r.id !== 'noMatchingBugsRow');
     const csv = rows.map(row => {
         const cells = Array.from(row.querySelectorAll('th, td'));
         // Exclude last Actions column

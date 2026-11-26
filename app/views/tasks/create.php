@@ -1,5 +1,7 @@
 <?php
 $pageTitle = 'Add Task';
+$modules = $modules ?? [];
+$assignments = $assignments ?? [];
 ?>
 
 <div class="mb-4">
@@ -45,15 +47,47 @@ $pageTitle = 'Add Task';
                         </div>
 
                         <div class="col-md-6">
-                            <label for="user_id" class="form-label fw-semibold text-slate-800">Assigned Team Member</label>
-                            <select name="user_id" id="user_id" class="form-select">
-                                <option value="">Unassigned</option>
-                                <?php foreach ($users as $user): ?>
-                                    <option value="<?= (int) $user['id'] ?>">
-                                        <?= htmlspecialchars($user['name']) ?> (<?= htmlspecialchars($user['email']) ?>)
-                                    </option>
-                                <?php endforeach; ?>
-                            </select>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-semibold text-slate-800 mb-0">Assigned Team Member(s)</label>
+                                <div class="btn-group btn-group-sm" role="group">
+                                    <input type="radio" class="btn-check" name="assign_mode" id="taskModeSingle" value="single" checked>
+                                    <label class="btn btn-outline-primary py-0 px-2" for="taskModeSingle">Single</label>
+                                    <input type="radio" class="btn-check" name="assign_mode" id="taskModeBulk" value="bulk">
+                                    <label class="btn btn-outline-primary py-0 px-2" for="taskModeBulk">Bulk</label>
+                                </div>
+                            </div>
+                            <div id="taskSingleAssigneeWrap">
+                                <select name="module_assignment_id" id="module_assignment_id" class="form-select">
+                                    <option value="">Unassigned</option>
+                                    <?php foreach ($assignments ?? [] as $a): ?>
+                                        <option value="<?= (int) $a['id'] ?>">
+                                            <?= htmlspecialchars($a['user_name'] ?? $a['person_name'] ?? 'Member') ?> (<?= htmlspecialchars($a['module_name'] ?? 'Module') ?>)
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div id="taskBulkAssigneeWrap" class="d-none">
+                                <div class="d-flex justify-content-end mb-1">
+                                    <div class="form-check form-check-inline mb-0">
+                                        <input class="form-check-input" type="checkbox" id="taskSelectAllAssignees">
+                                        <label class="form-check-label small" for="taskSelectAllAssignees">Select All</label>
+                                    </div>
+                                </div>
+                                <div class="border rounded-3 p-2 bg-light" style="max-height: 140px; overflow-y: auto;">
+                                    <?php if (empty($assignments)): ?>
+                                        <div class="text-muted small">No module members assigned yet.</div>
+                                    <?php else: ?>
+                                        <?php foreach ($assignments as $a): ?>
+                                            <div class="form-check">
+                                                <input class="form-check-input task-bulk-cb" type="checkbox" name="module_assignment_ids[]" value="<?= (int) $a['id'] ?>" id="taskMa<?= (int) $a['id'] ?>">
+                                                <label class="form-check-label small" for="taskMa<?= (int) $a['id'] ?>">
+                                                    <?= htmlspecialchars($a['user_name'] ?? $a['person_name'] ?? 'Member') ?> <span class="text-muted">(<?= htmlspecialchars($a['module_name'] ?? 'Module') ?>)</span>
+                                                </label>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="col-12">
@@ -133,3 +167,29 @@ $pageTitle = 'Add Task';
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const singleRadio = document.getElementById('taskModeSingle');
+    const bulkRadio = document.getElementById('taskModeBulk');
+    const singleWrap = document.getElementById('taskSingleAssigneeWrap');
+    const bulkWrap = document.getElementById('taskBulkAssigneeWrap');
+    const allCb = document.getElementById('taskSelectAllAssignees');
+
+    function syncMode() {
+        const isBulk = bulkRadio.checked;
+        singleWrap.classList.toggle('d-none', isBulk);
+        bulkWrap.classList.toggle('d-none', !isBulk);
+    }
+
+    singleRadio.addEventListener('change', syncMode);
+    bulkRadio.addEventListener('change', syncMode);
+    syncMode();
+
+    if (allCb) {
+        allCb.addEventListener('change', function () {
+            document.querySelectorAll('.task-bulk-cb').forEach(cb => cb.checked = this.checked);
+        });
+    }
+});
+</script>

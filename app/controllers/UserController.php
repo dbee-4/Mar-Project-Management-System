@@ -50,4 +50,49 @@ class UserController extends Controller
         Session::flash('success', 'User role and status updated successfully.');
         redirectTo('users');
     }
+
+    /**
+     * Admin-only bulk role & status update.
+     */
+    public function bulkUpdateRole(): void
+    {
+        requireRole('ADMIN');
+
+        $userIds = array_values(array_unique(array_filter(array_map('intval', $_POST['user_ids'] ?? []))));
+        $role = trim($_POST['role'] ?? '');
+        $status = trim($_POST['status'] ?? 'ACTIVE');
+
+        $allowedRoles = ['ADMIN', 'PROJECT_MANAGER', 'TEAM_MEMBER', 'TRAINEE'];
+        $allowedStatuses = ['ACTIVE', 'INACTIVE'];
+
+        if (empty($userIds)) {
+            Session::flash('error', 'Please select at least one user for bulk update.');
+            redirectTo('users');
+        }
+
+        if (!in_array($role, $allowedRoles, true) || !in_array($status, $allowedStatuses, true)) {
+            Session::flash('error', 'Invalid role or status selection.');
+            redirectTo('users');
+        }
+
+        $userModel = new User();
+        $updated = 0;
+        $skippedSelf = false;
+
+        foreach ($userIds as $uid) {
+            if ($uid === currentUserId() && $role !== 'ADMIN') {
+                $skippedSelf = true;
+                continue;
+            }
+            $userModel->updateRoleAndStatus($uid, $role, $status);
+            $updated++;
+        }
+
+        $msg = $updated . ' user(s) updated.';
+        if ($skippedSelf) {
+            $msg .= ' (Skipped your own Admin role.)';
+        }
+        Session::flash('success', $msg);
+        redirectTo('users');
+    }
 }

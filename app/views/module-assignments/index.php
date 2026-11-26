@@ -1,5 +1,9 @@
 <?php
 $pageTitle = 'Module Assignments';
+$module = $module ?? null;
+$modules = $modules ?? [];
+$people = $people ?? [];
+$assignments = $assignments ?? [];
 ?>
 
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
@@ -38,10 +42,19 @@ $pageTitle = 'Module Assignments';
                 <div class="card-body p-4 pt-0">
                     <form action="<?= url('/module-assignments/store') ?>" method="POST">
                         <div class="mb-3">
+                            <div class="btn-group btn-group-sm w-100" role="group">
+                                <input type="radio" class="btn-check" name="assign_mode" id="maModeSingle" value="single" checked>
+                                <label class="btn btn-outline-primary" for="maModeSingle">Single</label>
+                                <input type="radio" class="btn-check" name="assign_mode" id="maModeBulk" value="bulk">
+                                <label class="btn btn-outline-primary" for="maModeBulk">Bulk</label>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 ma-single-field">
                             <label for="module_id" class="form-label fw-semibold text-slate-800">
                                 Target Module <span class="text-danger">*</span>
                             </label>
-                            <select name="module_id" id="module_id" class="form-select" required>
+                            <select name="module_id" id="module_id" class="form-select">
                                 <option value="">Select Module</option>
                                 <?php foreach ($modules as $m): ?>
                                     <option value="<?= (int) $m['id'] ?>" <?= ($module && (int)$module['id'] === (int)$m['id']) ? 'selected' : '' ?>>
@@ -51,11 +64,11 @@ $pageTitle = 'Module Assignments';
                             </select>
                         </div>
 
-                        <div class="mb-3">
+                        <div class="mb-3 ma-single-field">
                             <label for="project_person_id" class="form-label fw-semibold text-slate-800">
                                 Project Member <span class="text-danger">*</span>
                             </label>
-                            <select name="project_person_id" id="project_person_id" class="form-select" required>
+                            <select name="project_person_id" id="project_person_id" class="form-select">
                                 <option value="">Select Member</option>
                                 <?php foreach ($people as $person): ?>
                                     <option value="<?= (int) $person['id'] ?>">
@@ -64,6 +77,46 @@ $pageTitle = 'Module Assignments';
                                 <?php endforeach; ?>
                             </select>
                             <div class="form-text small">Members available on this project.</div>
+                        </div>
+
+                        <div class="mb-3 ma-bulk-field d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-semibold text-slate-800 mb-0">Modules <span class="text-danger">*</span></label>
+                                <div class="form-check form-check-inline mb-0">
+                                    <input class="form-check-input" type="checkbox" id="maSelectAllModules">
+                                    <label class="form-check-label small" for="maSelectAllModules">All</label>
+                                </div>
+                            </div>
+                            <div class="border rounded-3 p-2 bg-light" style="max-height: 130px; overflow-y: auto;">
+                                <?php foreach ($modules as $m): ?>
+                                    <div class="form-check">
+                                        <input class="form-check-input ma-bulk-mod-cb" type="checkbox" name="module_ids[]" value="<?= (int) $m['id'] ?>" id="maBulkMod<?= (int) $m['id'] ?>" <?= ($module && (int)$module['id'] === (int)$m['id']) ? 'checked' : '' ?>>
+                                        <label class="form-check-label small" for="maBulkMod<?= (int) $m['id'] ?>">
+                                            <?= htmlspecialchars($m['module_name']) ?> (<?= htmlspecialchars($m['project_name'] ?? 'Project') ?>)
+                                        </label>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 ma-bulk-field d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label fw-semibold text-slate-800 mb-0">Project Members <span class="text-danger">*</span></label>
+                                <div class="form-check form-check-inline mb-0">
+                                    <input class="form-check-input" type="checkbox" id="maSelectAllPeople">
+                                    <label class="form-check-label small" for="maSelectAllPeople">All</label>
+                                </div>
+                            </div>
+                            <div class="border rounded-3 p-2 bg-light" style="max-height: 130px; overflow-y: auto;">
+                                <?php foreach ($people as $person): ?>
+                                    <div class="form-check">
+                                        <input class="form-check-input ma-bulk-ppl-cb" type="checkbox" name="project_person_ids[]" value="<?= (int) $person['id'] ?>" id="maBulkPpl<?= (int) $person['id'] ?>">
+                                        <label class="form-check-label small" for="maBulkPpl<?= (int) $person['id'] ?>">
+                                            <?= htmlspecialchars($person['user_name'] ?? $person['name'] ?? 'Member') ?> - <?= htmlspecialchars($person['role'] ?? 'Member') ?>
+                                        </label>
+                                    </div>
+                                <?php endforeach; ?>
+                            </div>
                         </div>
 
                         <div class="mb-3">
@@ -172,3 +225,38 @@ $pageTitle = 'Module Assignments';
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const singleRadio = document.getElementById('maModeSingle');
+    const bulkRadio = document.getElementById('maModeBulk');
+    if (!singleRadio || !bulkRadio) return;
+
+    const singleFields = document.querySelectorAll('.ma-single-field');
+    const bulkFields = document.querySelectorAll('.ma-bulk-field');
+    const modSel = document.getElementById('module_id');
+    const pplSel = document.getElementById('project_person_id');
+
+    function syncMode() {
+        const isBulk = bulkRadio.checked;
+        singleFields.forEach(el => el.classList.toggle('d-none', isBulk));
+        bulkFields.forEach(el => el.classList.toggle('d-none', !isBulk));
+        modSel.required = !isBulk;
+        pplSel.required = !isBulk;
+    }
+
+    singleRadio.addEventListener('change', syncMode);
+    bulkRadio.addEventListener('change', syncMode);
+    syncMode();
+
+    const allMods = document.getElementById('maSelectAllModules');
+    if (allMods) allMods.addEventListener('change', function () {
+        document.querySelectorAll('.ma-bulk-mod-cb').forEach(cb => cb.checked = this.checked);
+    });
+
+    const allPpl = document.getElementById('maSelectAllPeople');
+    if (allPpl) allPpl.addEventListener('change', function () {
+        document.querySelectorAll('.ma-bulk-ppl-cb').forEach(cb => cb.checked = this.checked);
+    });
+});
+</script>

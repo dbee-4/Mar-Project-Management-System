@@ -76,6 +76,60 @@ class ProjectPeopleController extends Controller
             redirectTo('project-people');
         }
 
+        $projectId = (int) ($_POST['project_id'] ?? 0);
+        $assignMode = trim($_POST['assign_mode'] ?? 'single');
+        $role = trim($_POST['role'] ?? '');
+        $responsibility = trim($_POST['responsibility'] ?? '');
+        $assignedAt = !empty($_POST['assigned_at']) ? $_POST['assigned_at'] : date('Y-m-d');
+        $removedAt = !empty($_POST['removed_at']) ? $_POST['removed_at'] : null;
+
+        if ($projectId <= 0) {
+            Session::flash('error', 'Please select a project.');
+            redirectTo('project-people/assign');
+        }
+
+        if ($assignMode === 'bulk') {
+            $userIds = array_values(array_unique(array_filter(array_map('intval', $_POST['user_ids'] ?? []))));
+            if (empty($userIds)) {
+                Session::flash('error', 'Please select at least one user for bulk assignment.');
+                redirectTo('project-people/assign?project_id=' . $projectId);
+            }
+
+            $db = Database::getConnection();
+            $checkStmt = $db->prepare("SELECT id FROM project_people WHERE project_id = :pid AND user_id = :uid AND removed_at IS NULL LIMIT 1");
+            $added = 0;
+            $skipped = 0;
+
+            foreach ($userIds as $uid) {
+                $checkStmt->execute(['pid' => $projectId, 'uid' => $uid]);
+                if ($checkStmt->fetchColumn()) {
+                    $skipped++;
+                    continue;
+                }
+                $u = $this->userModel->findById($uid);
+                if (!$u) {
+                    continue;
+                }
+                $this->projectPersonModel->create([
+                    'project_id' => $projectId,
+                    'user_id' => $uid,
+                    'person_name' => $u['name'],
+                    'role' => $role,
+                    'responsibility' => $responsibility,
+                    'assigned_at' => $assignedAt,
+                    'removed_at' => $removedAt
+                ]);
+                $added++;
+            }
+
+            $msg = $added . ' member(s) assigned to project.';
+            if ($skipped > 0) {
+                $msg .= ' (' . $skipped . ' already assigned, skipped.)';
+            }
+            Session::flash('success', $msg);
+            redirectTo('project-people?project_id=' . $projectId);
+        }
+
         $userId = !empty($_POST['user_id']) ? (int) $_POST['user_id'] : null;
         $personName = trim($_POST['person_name'] ?? '');
 
@@ -88,22 +142,22 @@ class ProjectPeopleController extends Controller
         }
 
         $data = [
-            'project_id' => (int) ($_POST['project_id'] ?? 0),
+            'project_id' => $projectId,
             'user_id' => $userId,
             'person_name' => $personName,
-            'role' => trim($_POST['role'] ?? ''),
-            'responsibility' => trim($_POST['responsibility'] ?? ''),
-            'assigned_at' => !empty($_POST['assigned_at']) ? $_POST['assigned_at'] : date('Y-m-d'),
-            'removed_at' => !empty($_POST['removed_at']) ? $_POST['removed_at'] : null
+            'role' => $role,
+            'responsibility' => $responsibility,
+            'assigned_at' => $assignedAt,
+            'removed_at' => $removedAt
         ];
 
-        if ($data['project_id'] <= 0 || (empty($data['user_id']) && empty($data['person_name']))) {
+        if (empty($data['user_id']) && empty($data['person_name'])) {
             Session::flash(
                 'error',
-                'Please select a project and a team member.'
+                'Please select a team member or enter a name.'
             );
 
-            redirectTo('project-people/assign' . ($data['project_id'] > 0 ? '?project_id=' . $data['project_id'] : ''));
+            redirectTo('project-people/assign?project_id=' . $projectId);
         }
 
         $this->projectPersonModel->create($data);

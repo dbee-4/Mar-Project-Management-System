@@ -79,4 +79,47 @@ class AttendanceController extends Controller
         Session::flash('success', 'Attendance rejected and reason recorded.');
         redirectTo('attendance');
     }
+
+    /**
+     * Admin bulk-approves or bulk-rejects selected attendance records.
+     */
+    public function bulkAction(): void
+    {
+        requireRole('ADMIN');
+
+        $ids = array_values(array_unique(array_filter(array_map('intval', $_POST['ids'] ?? []))));
+        $action = strtoupper(trim($_POST['bulk_action'] ?? ''));
+        $reason = trim($_POST['rejection_reason'] ?? '');
+
+        if (empty($ids)) {
+            Session::flash('error', 'Please select at least one attendance record.');
+            redirectTo('attendance');
+        }
+
+        if (!in_array($action, ['APPROVE', 'REJECT'], true)) {
+            Session::flash('error', 'Invalid bulk action.');
+            redirectTo('attendance');
+        }
+
+        if ($action === 'REJECT' && $reason === '') {
+            Session::flash('error', 'Please enter a reason for rejecting selected attendance records.');
+            redirectTo('attendance');
+        }
+
+        $model = new Attendance();
+        $reviewerId = (int) currentUserId();
+        $count = 0;
+
+        foreach ($ids as $id) {
+            if ($action === 'APPROVE') {
+                $model->approve($id, $reviewerId);
+            } else {
+                $model->reject($id, $reviewerId, $reason);
+            }
+            $count++;
+        }
+
+        Session::flash('success', $count . ' attendance record(s) ' . ($action === 'APPROVE' ? 'approved' : 'rejected') . '.');
+        redirectTo('attendance');
+    }
 }
