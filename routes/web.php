@@ -176,3 +176,38 @@ $router->post('/documents/delete', 'DocumentController@delete');
 $router->get('/reports', 'ReportController@index');
 $router->get('/reports/project', 'ReportController@projectReport');
 $router->get('/reports/member', 'ReportController@memberReport');
+
+
+/*
+|--------------------------------------------------------------------------
+| Profile, User Management, Attendance & Accounting Routes
+|--------------------------------------------------------------------------
+*/
+
+$router->get('/profile', 'ProfileController@edit');
+$router->post('/profile/update', 'ProfileController@update');
+
+$router->get('/users', 'UserController@index');
+$router->post('/users/update-role', 'UserController@updateRole');
+
+$router->get('/attendance', 'AttendanceController@index');
+$router->get('/attendance/my', 'AttendanceController@myAttendance');
+$router->post('/attendance/approve', 'AttendanceController@approve');
+$router->post('/attendance/reject', 'AttendanceController@reject');
+
+$router->get('/accounting', 'AccountingController@index');
+$router->post('/accounting/store', 'AccountingController@store');
+$router->post('/accounting/delete', 'AccountingController@delete');
+
+$router->get('/account-headers', 'AccountHeaderController@index');
+$router->post('/account-headers/store', 'AccountHeaderController@store');
+$router->post('/account-headers/update', 'AccountHeaderController@update');
+$router->post('/account-headers/delete', 'AccountHeaderController@delete');
+
+$router->get('/bug-sheet', 'BugSheetController@index');
+$router->post('/bug-sheet/store', 'BugSheetController@store');
+$router->post('/bug-sheet/update', 'BugSheetController@update');
+$router->post('/bug-sheet/delete', 'BugSheetController@delete');
+
+$router->get('/notifications/read', 'NotificationController@read');
+$router->post('/notifications/mark-all-read', 'NotificationController@markAllRead');

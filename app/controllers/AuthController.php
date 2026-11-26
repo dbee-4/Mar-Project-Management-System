@@ -75,14 +75,26 @@ class AuthController extends Controller
     {
         $name = trim($_POST['name'] ?? '');
         $email = trim($_POST['email'] ?? '');
+        $mobileNumber = trim($_POST['mobile_number'] ?? '');
+        $gender = trim($_POST['gender'] ?? '');
+        $dateOfJoining = trim($_POST['date_of_joining'] ?? '');
+        $dateOfBirth = trim($_POST['date_of_birth'] ?? '');
+        $category = trim($_POST['category'] ?? 'STAFF');
+        $department = trim($_POST['department'] ?? '');
+        $studyYear = trim($_POST['study_year'] ?? '');
         $password = $_POST['password'] ?? '';
         $confirmPassword = $_POST['password_confirmation'] ?? '';
-        $role = trim($_POST['role'] ?? 'TEAM_MEMBER');
 
         $_SESSION['old'] = [
             'name' => $name,
             'email' => $email,
-            'role' => $role
+            'mobile_number' => $mobileNumber,
+            'gender' => $gender,
+            'date_of_joining' => $dateOfJoining,
+            'date_of_birth' => $dateOfBirth,
+            'category' => $category,
+            'department' => $department,
+            'study_year' => $studyYear,
         ];
 
         // Validations
@@ -96,6 +108,36 @@ class AuthController extends Controller
             redirectTo('register');
         }
 
+        if ($mobileNumber === '' || strlen(preg_replace('/\D+/', '', $mobileNumber)) < 7) {
+            Session::flash('error', 'Please enter a valid mobile number.');
+            redirectTo('register');
+        }
+
+        if (!in_array($gender, ['MALE', 'FEMALE', 'OTHER'], true)) {
+            Session::flash('error', 'Please select your gender.');
+            redirectTo('register');
+        }
+
+        if ($dateOfJoining === '' || $dateOfBirth === '') {
+            Session::flash('error', 'Please provide both Date of Joining and Date of Birth.');
+            redirectTo('register');
+        }
+
+        if (!in_array($category, ['STUDENT', 'STAFF'], true)) {
+            Session::flash('error', 'Please select a valid category (Student or Staff).');
+            redirectTo('register');
+        }
+
+        if ($category === 'STUDENT') {
+            if ($department === '' || $studyYear === '') {
+                Session::flash('error', 'Please enter your Department and Current Year of Study.');
+                redirectTo('register');
+            }
+        } else {
+            $department = null;
+            $studyYear = null;
+        }
+
         if (strlen($password) < 6) {
             Session::flash('error', 'Password must be at least 6 characters in length.');
             redirectTo('register');
@@ -106,10 +148,8 @@ class AuthController extends Controller
             redirectTo('register');
         }
 
-        $allowedRoles = ['ADMIN', 'PROJECT_MANAGER', 'TEAM_MEMBER'];
-        if (!in_array($role, $allowedRoles, true)) {
-            $role = 'TEAM_MEMBER';
-        }
+        // All public signups are automatically assigned TRAINEE by default
+        $role = 'TRAINEE';
 
         $userModel = new User();
         $existing = $userModel->findByEmail($email);
@@ -122,6 +162,13 @@ class AuthController extends Controller
         $userId = $userModel->create([
             'name' => $name,
             'email' => $email,
+            'mobile_number' => $mobileNumber,
+            'gender' => $gender,
+            'date_of_joining' => $dateOfJoining,
+            'date_of_birth' => $dateOfBirth,
+            'category' => $category,
+            'department' => $department,
+            'study_year' => $studyYear,
             'password' => $password,
             'role' => $role,
             'status' => 'ACTIVE'
@@ -130,7 +177,7 @@ class AuthController extends Controller
         unset($_SESSION['old']);
 
         if ($userId && Auth::attempt($email, $password)) {
-            Session::flash('success', 'Your account has been registered successfully! Welcome aboard.');
+            Session::flash('success', 'Registration successful! You are assigned as Trainee pending Admin role review.');
             redirectTo('dashboard');
         }
 

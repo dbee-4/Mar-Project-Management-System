@@ -16,7 +16,7 @@ class ClientController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (isTeamMember()) {
             Session::flash('error', 'Access Denied: Team members do not have access to client directory.');
@@ -36,7 +36,7 @@ class ClientController extends Controller
      */
     public function create(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isAdmin()) {
             Session::flash('error', 'Access Denied: Only administrators can create client accounts.');
@@ -53,7 +53,7 @@ class ClientController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isAdmin()) {
             Session::flash('error', 'Access Denied: Only administrators can create client accounts.');
@@ -98,7 +98,7 @@ class ClientController extends Controller
      */
     public function show(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_GET['id'] ?? 0);
         $client = $this->clientModel->findById($id);
@@ -125,7 +125,7 @@ class ClientController extends Controller
      */
     public function edit(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isAdmin()) {
             Session::flash('error', 'Access Denied: Only administrators can edit client accounts.');
@@ -151,7 +151,7 @@ class ClientController extends Controller
      */
     public function update(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isAdmin()) {
             Session::flash('error', 'Access Denied: Only administrators can edit client accounts.');
@@ -201,7 +201,7 @@ class ClientController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isAdmin()) {
             Session::flash('error', 'Access Denied: Only administrators can delete clients.');

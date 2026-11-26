@@ -8,6 +8,25 @@ $flashError = Session::flash('error');
 $user = Auth::user();
 ?>
 
+<?php if (!empty($todayAttendance) && ($todayAttendance['status'] ?? '') === 'REJECTED'): ?>
+    <div class="alert alert-danger border-0 shadow-sm mb-4 small d-flex align-items-start gap-2">
+        <i class="bi bi-calendar-x-fill fs-5 mt-1"></i>
+        <div>
+            <div class="fw-bold">Today's Attendance Rejected (<?= htmlspecialchars($todayAttendance['attendance_date']) ?>)</div>
+            <div><strong>Reason:</strong> <?= htmlspecialchars($todayAttendance['rejection_reason'] ?? 'No reason provided.') ?></div>
+        </div>
+    </div>
+<?php elseif (!empty($todayAttendance)): ?>
+    <div class="alert <?= ($todayAttendance['status'] === 'APPROVED') ? 'alert-success' : 'alert-warning' ?> border-0 shadow-sm mb-4 py-2 px-3 small d-flex justify-content-between align-items-center">
+        <div>
+            <i class="bi bi-calendar-check me-2"></i>
+            Today's Attendance (<?= htmlspecialchars(date('h:i A', strtotime($todayAttendance['login_time']))) ?>):
+            <strong><?= htmlspecialchars($todayAttendance['status']) ?></strong>
+        </div>
+        <a href="<?= url('/attendance/my') ?>" class="text-decoration-none fw-semibold">Details</a>
+    </div>
+<?php endif; ?>
+
 <!-- Page Header with Role Greeting -->
 <div class="page-header d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div>

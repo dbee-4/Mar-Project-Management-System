@@ -18,7 +18,7 @@ class ReportController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $userId = Auth::id();
         $filter = $_GET['filter'] ?? (isTeamMember() ? 'my' : 'all');
@@ -62,7 +62,7 @@ class ReportController extends Controller
      */
     public function project(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $projectId = (int) ($_GET['id'] ?? $_GET['project_id'] ?? 0);
 
@@ -101,7 +101,7 @@ class ReportController extends Controller
      */
     public function member(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $userId = (int) ($_GET['id'] ?? $_GET['user_id'] ?? 0);
         if ($userId <= 0 && Auth::check()) {

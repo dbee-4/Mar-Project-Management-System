@@ -18,7 +18,7 @@ class ProjectPeopleController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $projectId = (int) ($_GET['project_id'] ?? 0);
         $projects = $this->projectModel->getAll();
@@ -44,7 +44,7 @@ class ProjectPeopleController extends Controller
      */
     public function assign(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can assign project members.');
@@ -69,7 +69,7 @@ class ProjectPeopleController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can assign project members.');
@@ -121,7 +121,7 @@ class ProjectPeopleController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can remove project members.');

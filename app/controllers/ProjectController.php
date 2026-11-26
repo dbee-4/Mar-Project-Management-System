@@ -16,7 +16,7 @@ class ProjectController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $userId = Auth::id();
         $userProjectIds = isTeamMember() ? $this->projectModel->getUserProjectIds($userId) : [];
@@ -46,7 +46,7 @@ class ProjectController extends Controller
      */
     public function create(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can create new projects.');
@@ -69,7 +69,7 @@ class ProjectController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can create new projects.');
@@ -148,7 +148,7 @@ class ProjectController extends Controller
      */
     public function show(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_GET['id'] ?? 0);
 
@@ -177,7 +177,7 @@ class ProjectController extends Controller
      */
     public function edit(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can edit projects.');
@@ -210,7 +210,7 @@ class ProjectController extends Controller
      */
     public function update(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can edit projects.');
@@ -289,7 +289,7 @@ class ProjectController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can delete projects.');

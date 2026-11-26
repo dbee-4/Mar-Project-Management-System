@@ -13,6 +13,7 @@ unset($_SESSION['_flash']['success'], $_SESSION['flash']['success']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Forgot Password - <?= htmlspecialchars(APP_NAME) ?></title>
+    <link rel="icon" type="image/jpeg" href="<?= asset('images/logo.jpg') ?>">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,9 +29,7 @@ unset($_SESSION['_flash']['success'], $_SESSION['flash']['success']);
     <div class="auth-container">
         <div class="auth-card">
             <div class="auth-header">
-                <div class="brand-icon-box mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.6rem; border-radius: 14px;">
-                    <i class="bi bi-shield-lock-fill"></i>
-                </div>
+                <img src="<?= asset('images/logo.jpg') ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="img-fluid mx-auto mb-3 d-block" style="max-height: 58px; width: auto; object-fit: contain;">
                 <h1 class="h3 fw-bold text-dark">Password Recovery</h1>
                 <p class="text-muted small">Enter your email to receive recovery instructions</p>
             </div>

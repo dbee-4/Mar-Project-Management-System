@@ -9,6 +9,20 @@ class DashboardController extends Controller
     {
         requireLogin();
 
+        $attendanceModel = new Attendance();
+        $todayAttendance = $attendanceModel->getTodayForUser((int) currentUserId());
+
+        if (isTrainee()) {
+            $recentAttendances = $attendanceModel->getByUser((int) currentUserId(), 10);
+            $this->view('dashboard/trainee', [
+                'pageTitle' => 'Trainee Workspace',
+                'user' => Auth::user(),
+                'todayAttendance' => $todayAttendance,
+                'recentAttendances' => $recentAttendances
+            ]);
+            return;
+        }
+
         $db = Database::getConnection();
         $userId = currentUserId();
         $role = currentUserRole() ?? 'TEAM_MEMBER';
@@ -160,6 +174,7 @@ class DashboardController extends Controller
             'myProjects' => $myProjects,
             'recentProjects' => $recentProjects,
             'recentReports' => $recentReports,
+            'todayAttendance' => $todayAttendance,
             'pageTitle' => isTeamMember() ? 'My Workspace' : (isAdmin() ? 'Executive Dashboard' : 'Project Management Hub')
         ];
 

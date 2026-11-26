@@ -18,7 +18,7 @@ class DailyWorkReportController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $userId = Auth::id();
         $taskId = (int) ($_GET['task_id'] ?? 0);
@@ -55,7 +55,7 @@ class DailyWorkReportController extends Controller
      */
     public function create(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $taskId = (int) ($_GET['task_id'] ?? 0);
         $task = $taskId > 0 ? $this->taskModel->findById($taskId) : null;
@@ -76,7 +76,7 @@ class DailyWorkReportController extends Controller
      */
     public function sheet(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $currentUserId = Auth::id();
         $members = $this->userModel->getActiveUsers();
@@ -129,7 +129,7 @@ class DailyWorkReportController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $redirectTo = $_POST['redirect_to'] ?? 'daily-work-reports';
 
@@ -199,7 +199,7 @@ class DailyWorkReportController extends Controller
      */
     public function show(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_GET['id'] ?? 0);
 
@@ -221,7 +221,7 @@ class DailyWorkReportController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
         $redirectTo = $_POST['redirect_to'] ?? $_GET['redirect_to'] ?? 'daily-work-reports';

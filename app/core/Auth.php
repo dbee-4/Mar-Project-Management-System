@@ -35,6 +35,11 @@ class Auth
             Session::set('role', $user['role']);
         }
 
+        // Record first daily login attendance for all users (including Admin)
+        if (class_exists('Attendance')) {
+            (new Attendance())->recordFirstLogin($user);
+        }
+
         return true;
     }
 
@@ -115,6 +120,29 @@ class Auth
     public static function isTeamMember(): bool
     {
         return self::role() === 'TEAM_MEMBER';
+    }
+
+    /**
+     * Check if user is a Trainee.
+     */
+    public static function isTrainee(): bool
+    {
+        return self::role() === 'TRAINEE';
+    }
+
+    /**
+     * Refresh the logged-in user session from DB.
+     */
+    public static function refreshUser(): void
+    {
+        $id = self::id();
+        if ($id !== null) {
+            $fresh = (new User())->findById($id);
+            if ($fresh) {
+                Session::set('user', $fresh);
+                Session::set('role', $fresh['role']);
+            }
+        }
     }
 
     /**

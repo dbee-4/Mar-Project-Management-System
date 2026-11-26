@@ -59,10 +59,6 @@ $flashError = flash('error');
             <i class="bi bi-file-earmark-arrow-down"></i>
             <span>Export CSV</span>
         </button>
-        <button type="button" class="btn btn-outline-primary btn-sm d-inline-flex align-items-center gap-1 shadow-sm d-print-none" onclick="window.print()">
-            <i class="bi bi-printer"></i>
-            <span>Print Sheet</span>
-        </button>
         <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#addWorkRowModal">
             <i class="bi bi-plus-lg"></i>
             <span>Add Row to Sheet</span>

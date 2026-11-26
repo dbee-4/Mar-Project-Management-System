@@ -12,19 +12,48 @@ $userId = (int) ($user['id'] ?? 0);
 ?>
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand-wrapper">
-        <a href="<?= url('/dashboard') ?>" class="sidebar-brand text-decoration-none">
-            <div class="brand-icon-box">
-                <i class="bi bi-layers-half"></i>
-            </div>
-            <div class="brand-text">
-                <span class="brand-title"><?= htmlspecialchars(APP_NAME) ?></span>
-                <span class="brand-subtitle">Project Management</span>
+        <a href="<?= url('/dashboard') ?>" class="sidebar-brand text-decoration-none w-100">
+            <div class="d-flex flex-column w-100">
+                <div class="bg-white rounded-3 px-2 py-1 d-flex align-items-center justify-content-center shadow-sm" style="max-width: 100%;">
+                    <img src="<?= asset('images/logo.jpg') ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="img-fluid" style="max-height: 44px; width: auto; object-fit: contain;">
+                </div>
+                <span class="brand-subtitle mt-1 text-center">Project Management</span>
             </div>
         </a>
         <button type="button" class="btn-close btn-close-white d-lg-none" id="sidebarCloseBtn" aria-label="Close sidebar"></button>
     </div>
 
     <div class="sidebar-nav-container">
+        <?php if (isTrainee()): ?>
+            <!-- Trainee Restricted Workspace Navigation -->
+            <div class="nav-section-label">TRAINEE WORKSPACE</div>
+            <ul class="nav flex-column sidebar-nav">
+                <li class="nav-item">
+                    <a href="<?= url('/dashboard') ?>" class="nav-link <?= ($currentUri === '/' || $currentUri === '/dashboard') ? 'active' : '' ?>">
+                        <i class="bi bi-grid-1x2-fill nav-icon"></i>
+                        <span>My Workspace</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= url('/attendance/my') ?>" class="nav-link <?= str_starts_with($currentUri, '/attendance') ? 'active' : '' ?>">
+                        <i class="bi bi-calendar-check nav-icon"></i>
+                        <span>My Attendance</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= url('/bug-sheet') ?>" class="nav-link <?= str_starts_with($currentUri, '/bug-sheet') ? 'active' : '' ?>">
+                        <i class="bi bi-bug-fill nav-icon text-danger"></i>
+                        <span>QA &amp; Bug Sheet</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= url('/profile') ?>" class="nav-link <?= str_starts_with($currentUri, '/profile') ? 'active' : '' ?>">
+                        <i class="bi bi-person-circle nav-icon"></i>
+                        <span>Edit Profile</span>
+                    </a>
+                </li>
+            </ul>
+        <?php else: ?>
         <!-- Common Overview -->
         <div class="nav-section-label">OVERVIEW</div>
         <ul class="nav flex-column sidebar-nav">
@@ -32,6 +61,24 @@ $userId = (int) ($user['id'] ?? 0);
                 <a href="<?= url('/dashboard') ?>" class="nav-link <?= ($currentUri === '/' || $currentUri === '/dashboard') ? 'active' : '' ?>">
                     <i class="bi bi-grid-1x2-fill nav-icon"></i>
                     <span><?= isTeamMember() ? 'My Workspace' : 'Dashboard' ?></span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= url('/attendance/my') ?>" class="nav-link <?= ($currentUri === '/attendance/my') ? 'active' : '' ?>">
+                    <i class="bi bi-calendar-check nav-icon"></i>
+                    <span>My Attendance</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= url('/bug-sheet') ?>" class="nav-link <?= str_starts_with($currentUri, '/bug-sheet') ? 'active' : '' ?>">
+                    <i class="bi bi-bug-fill nav-icon text-danger"></i>
+                    <span>QA &amp; Bug Sheet</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="<?= url('/profile') ?>" class="nav-link <?= str_starts_with($currentUri, '/profile') ? 'active' : '' ?>">
+                    <i class="bi bi-person-circle nav-icon"></i>
+                    <span>Edit Profile</span>
                 </a>
             </li>
         </ul>
@@ -111,6 +158,36 @@ $userId = (int) ($user['id'] ?? 0);
                     </a>
                 </li>
             </ul>
+
+            <div class="nav-section-label">FINANCE &amp; ADMIN</div>
+            <ul class="nav flex-column sidebar-nav">
+                <li class="nav-item">
+                    <a href="<?= url('/accounting') ?>" class="nav-link <?= str_starts_with($currentUri, '/accounting') ? 'active' : '' ?>">
+                        <i class="bi bi-cash-stack nav-icon text-success"></i>
+                        <span>Accounting</span>
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="<?= url('/account-headers') ?>" class="nav-link <?= str_starts_with($currentUri, '/account-headers') ? 'active' : '' ?>">
+                        <i class="bi bi-tags-fill nav-icon"></i>
+                        <span>Account Headers</span>
+                    </a>
+                </li>
+                <?php if (isAdmin()): ?>
+                    <li class="nav-item">
+                        <a href="<?= url('/attendance') ?>" class="nav-link <?= ($currentUri === '/attendance') ? 'active' : '' ?>">
+                            <i class="bi bi-calendar2-check-fill nav-icon text-warning"></i>
+                            <span>Attendance List</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="<?= url('/users') ?>" class="nav-link <?= str_starts_with($currentUri, '/users') ? 'active' : '' ?>">
+                            <i class="bi bi-person-lines-fill nav-icon"></i>
+                            <span>Users &amp; Roles</span>
+                        </a>
+                    </li>
+                <?php endif; ?>
+            </ul>
         <?php else: ?>
             <!-- Team Member Focused Navigation -->
             <div class="nav-section-label">MY WORKSPACE</div>
@@ -165,13 +242,18 @@ $userId = (int) ($user['id'] ?? 0);
                 <?php endif; ?>
             </ul>
         <?php endif; ?>
+        <?php endif; ?>
     </div>
 
     <div class="sidebar-user-footer">
         <div class="user-pill d-flex align-items-center">
-            <div class="user-avatar-circle">
-                <?= strtoupper(substr($userName, 0, 1)) ?>
-            </div>
+            <?php if (!empty($user['profile_photo'])): ?>
+                <img src="<?= htmlspecialchars(asset('uploads/profiles/' . $user['profile_photo'])) ?>" alt="Avatar" class="rounded-circle object-fit-cover me-2" style="width: 36px; height: 36px; flex-shrink: 0;">
+            <?php else: ?>
+                <div class="user-avatar-circle">
+                    <?= strtoupper(substr($userName, 0, 1)) ?>
+                </div>
+            <?php endif; ?>
             <div class="user-pill-info text-truncate">
                 <div class="user-pill-name text-truncate"><?= htmlspecialchars($userName) ?></div>
                 <div class="user-pill-role badge bg-primary-subtle text-primary"><?= htmlspecialchars(str_replace('_', ' ', $userRole)) ?></div>

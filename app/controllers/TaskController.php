@@ -18,7 +18,7 @@ class TaskController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $userId = Auth::id();
         $moduleId = (int) ($_GET['module_id'] ?? 0);
@@ -61,7 +61,7 @@ class TaskController extends Controller
      */
     public function create(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can create tasks.');
@@ -88,7 +88,7 @@ class TaskController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can create tasks.');
@@ -150,7 +150,7 @@ class TaskController extends Controller
      */
     public function show(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_GET['id'] ?? 0);
 
@@ -175,7 +175,7 @@ class TaskController extends Controller
      */
     public function edit(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_GET['id'] ?? 0);
 
@@ -210,7 +210,7 @@ class TaskController extends Controller
      */
     public function update(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_POST['id'] ?? 0);
 
@@ -267,7 +267,7 @@ class TaskController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can delete tasks.');

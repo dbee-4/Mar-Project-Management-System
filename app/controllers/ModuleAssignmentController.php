@@ -18,7 +18,7 @@ class ModuleAssignmentController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $moduleId = (int) ($_GET['module_id'] ?? 0);
         $allModules = $this->moduleModel->getAll();
@@ -48,7 +48,7 @@ class ModuleAssignmentController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can assign members to modules.');
@@ -87,7 +87,7 @@ class ModuleAssignmentController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         if (!isManager()) {
             Session::flash('error', 'Access Denied: Only project managers and administrators can remove module assignments.');

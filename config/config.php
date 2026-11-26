@@ -68,7 +68,7 @@ if (file_exists($envFile)) {
 
 define(
     'APP_NAME',
-    $_ENV['APP_NAME'] ?? 'MAR Solutions'
+    $_ENV['APP_NAME'] ?? 'Mar Ephraem Digital Solutions'
 );
 
 define(

@@ -16,7 +16,7 @@ class DocumentController extends Controller
      */
     public function index(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $projectId = (int) ($_GET['project_id'] ?? 0);
         $allProjects = $this->projectModel->getAll();
@@ -42,7 +42,7 @@ class DocumentController extends Controller
      */
     public function upload(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $projectId = (int) ($_GET['project_id'] ?? 0);
         $project = $projectId > 0 ? $this->projectModel->findById($projectId) : null;
@@ -60,7 +60,7 @@ class DocumentController extends Controller
      */
     public function store(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $projectId = (int) ($_POST['project_id'] ?? 0);
 
@@ -129,7 +129,7 @@ class DocumentController extends Controller
      */
     public function delete(): void
     {
-        requireLogin();
+        requireNonTrainee();
 
         $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
         $document = $this->documentModel->findById($id);

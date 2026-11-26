@@ -13,6 +13,7 @@ unset($_SESSION['_flash']['success'], $_SESSION['flash']['success']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In - <?= htmlspecialchars(APP_NAME) ?></title>
+    <link rel="icon" type="image/jpeg" href="<?= asset('images/logo.jpg') ?>">
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,11 +29,8 @@ unset($_SESSION['_flash']['success'], $_SESSION['flash']['success']);
     <div class="auth-container">
         <div class="auth-card">
             <div class="auth-header">
-                <div class="brand-icon-box mx-auto mb-3" style="width: 52px; height: 52px; font-size: 1.6rem; border-radius: 14px;">
-                    <i class="bi bi-layers-half"></i>
-                </div>
-                <h1 class="h3 fw-bold text-dark"><?= htmlspecialchars(APP_NAME) ?></h1>
-                <p class="text-muted small">Project Management & Collaboration Suite</p>
+                <img src="<?= asset('images/logo.jpg') ?>" alt="<?= htmlspecialchars(APP_NAME) ?>" class="img-fluid mx-auto mb-3 d-block" style="max-height: 70px; width: auto; object-fit: contain;">
+                <p class="text-muted small mb-0">Project Management & Collaboration Suite</p>
             </div>
 
             <?php if ($error): ?>

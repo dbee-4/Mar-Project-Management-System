@@ -81,6 +81,26 @@ function isTeamMember(): bool
 }
 
 /**
+ * Check if current user is a Trainee.
+ */
+function isTrainee(): bool
+{
+    return Auth::isTrainee();
+}
+
+/**
+ * Block Trainee users from accessing restricted project/company modules.
+ */
+function requireNonTrainee(): void
+{
+    requireLogin();
+    if (isTrainee()) {
+        Session::flash('error', 'Access restricted. Your account is currently a Trainee; please contact an Administrator.');
+        redirectTo('dashboard');
+    }
+}
+
+/**
  * Helper to get or set a flash message.
  */
 function flash(string $key, ?string $message = null): ?string
