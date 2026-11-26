@@ -34,7 +34,8 @@ $pageTitle = 'Add Daily Work Report';
                             <label for="report_date" class="form-label fw-semibold text-slate-800">
                                 Date <span class="text-danger">*</span>
                             </label>
-                            <input type="date" name="report_date" id="report_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                            <input type="date" id="report_date" class="form-control bg-light" value="<?= date('Y-m-d') ?>" readonly disabled>
+                            <input type="hidden" name="report_date" value="<?= date('Y-m-d') ?>">
                         </div>
 
                         <div class="col-md-6">

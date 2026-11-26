@@ -427,7 +427,8 @@ $flashError = flash('error');
                             <label for="modal_report_date" class="form-label fw-semibold text-slate-800">
                                 Date <span class="text-danger">*</span>
                             </label>
-                            <input type="date" name="report_date" id="modal_report_date" class="form-control" value="<?= date('Y-m-d') ?>" required>
+                            <input type="date" id="modal_report_date" class="form-control bg-light" value="<?= date('Y-m-d') ?>" readonly disabled>
+                            <input type="hidden" name="report_date" value="<?= date('Y-m-d') ?>">
                         </div>
 
                         <!-- Member Assignment -->
@@ -648,12 +649,38 @@ $flashError = flash('error');
 }
 
 @media print {
+    @page {
+        size: landscape;
+        margin: 10mm;
+    }
     .d-print-none, .sidebar, .top-navbar, .footer {
         display: none !important;
     }
     .worksheet-card {
         border: none !important;
         box-shadow: none !important;
+        background: transparent !important;
+    }
+    .table-responsive, .sheet-table-container {
+        overflow: visible !important;
+        overflow-x: visible !important;
+        display: block !important;
+        width: 100% !important;
+    }
+    .sheet-grid-table {
+        width: 100% !important;
+        max-width: 100% !important;
+        font-size: 0.75rem !important;
+        table-layout: auto !important;
+    }
+    .sheet-th, .sheet-cell {
+        width: auto !important;
+        min-width: 0 !important;
+        white-space: normal !important;
+        padding: 4px 6px !important;
+    }
+    .sheet-desc-text, .sheet-code-pill, .sheet-code-pill-new, .sheet-page-link .text-truncate {
+        max-width: none !important;
     }
     body {
         background: #fff !important;

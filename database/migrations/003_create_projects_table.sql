@@ -66,6 +66,12 @@ CREATE TABLE projects (
         'PAID'
     ) NULL,
 
+    payment_date DATE NULL,
+
+    remaining_amount DECIMAL(15,2) NULL,
+
+    remaining_payment_date DATE NULL,
+
     risks TEXT NULL,
 
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

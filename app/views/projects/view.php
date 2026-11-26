@@ -146,6 +146,33 @@ $st = strtoupper($project['status'] ?? 'PLANNED');
                         <span class="badge bg-light text-dark border"><?= htmlspecialchars($project['payment_status'] ?? 'PENDING') ?></span>
                     </div>
                 </div>
+                <?php if (!empty($project['payment_date'])): ?>
+                    <div class="col-6 col-md-3">
+                        <div class="text-muted small text-uppercase fw-bold">Payment Date</div>
+                        <div class="fw-semibold text-dark mt-1">
+                            <i class="bi bi-calendar-check me-1 text-success"></i>
+                            <?= date('M d, Y', strtotime($project['payment_date'])) ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <?php if ($project['payment_status'] === 'PARTIAL' && isset($project['remaining_amount'])): ?>
+                    <div class="col-6 col-md-3">
+                        <div class="text-muted small text-uppercase fw-bold">Remaining Amount</div>
+                        <div class="fw-semibold text-danger mt-1">
+                            <i class="bi bi-cash me-1"></i>
+                            $<?= number_format((float) $project['remaining_amount'], 2) ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <?php if (!empty($project['remaining_payment_date'])): ?>
+                    <div class="col-6 col-md-3">
+                        <div class="text-muted small text-uppercase fw-bold">Remaining Payment Due</div>
+                        <div class="fw-semibold text-warning mt-1">
+                            <i class="bi bi-calendar-event me-1"></i>
+                            <?= date('M d, Y', strtotime($project['remaining_payment_date'])) ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             <?php else: ?>
                 <div class="col-6 col-md-3">
                     <div class="text-muted small text-uppercase fw-bold">Current Status</div>

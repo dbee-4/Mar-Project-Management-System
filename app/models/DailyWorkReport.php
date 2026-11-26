@@ -197,7 +197,6 @@ class DailyWorkReport extends Model
         $stmt = $this->query(
             "UPDATE daily_work_reports SET
                 task_id = :task_id,
-                report_date = :report_date,
                 work_description = :work_description,
                 page_link = :page_link,
                 tables_used = :tables_used,
@@ -210,7 +209,6 @@ class DailyWorkReport extends Model
             [
                 'id' => $id,
                 'task_id' => $data['task_id'],
-                'report_date' => $data['report_date'],
                 'work_description' => $data['work_description'] ?? '',
                 'page_link' => !empty($data['page_link']) ? trim($data['page_link']) : null,
                 'tables_used' => !empty($data['tables_used']) ? trim($data['tables_used']) : null,

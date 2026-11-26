@@ -153,7 +153,7 @@ class DailyWorkReportController extends Controller
         $data = [
             'task_id' => $taskId,
             'user_id' => $userId,
-            'report_date' => !empty($_POST['report_date']) ? $_POST['report_date'] : date('Y-m-d'),
+            'report_date' => date('Y-m-d'),
             'work_description' => trim($_POST['work_description'] ?? ''),
             'page_link' => trim($_POST['page_link'] ?? ''),
             'tables_used' => trim($_POST['tables_used'] ?? ''),
